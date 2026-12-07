@@ -11,10 +11,25 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import React from "react";
+import { getSongs } from "#/server/actions/songs/getSongs";
 
 export const Route = createFileRoute("/")({ component: Home });
 
 function Home() {
+  React.useEffect(() => {
+    console.log("Start ...");
+    (async () => {
+      const songs = await getSongs({
+        data: {
+          Page: 1,
+          PageSize: 20,
+        },
+      });
+      console.log(songs);
+    })();
+  }, []);
+
   return (
     <div className="p-8">
       <PersonTable />

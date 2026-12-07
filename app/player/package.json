@@ -6,10 +6,10 @@
     "#/*": "./src/*"
   },
   "scripts": {
-    "dev": "vite dev --port 3000",
-    "generate-routes": "vite build",
-    "build": "vite build",
-    "preview": "vite preview"
+    "dev": "bun --bun vite dev --port 3000",
+    "generate-routes": "bun --bun vite build",
+    "build": "bun --bun vite build",
+    "preview": "bun --bun vite preview"
   },
   "dependencies": {
     "@faker-js/faker": "^10.3.0",
@@ -37,7 +37,7 @@
   "devDependencies": {
     "@tailwindcss/typography": "^0.5.16",
     "@tanstack/devtools-vite": "0.8.7",
-    "@types/node": "^22.10.2",
+    "@types/bun": "^1.4.5",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.1",
