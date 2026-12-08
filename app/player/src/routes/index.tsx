@@ -1,22 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { tableFeatures, useTable } from "@tanstack/react-table";
-import type { ColumnDef } from "@tanstack/react-table";
-
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import React from "react";
+import {
+  ShadcnTable,
+  useShadcnTable,
+  type ST_ColumnDef,
+} from "@/components/ui/shadcn-table";
+
 import { getSongs } from "#/server/actions/songs/getSongs";
 
 export const Route = createFileRoute("/")({ component: Home });
 
 function Home() {
+  const [items, setItems] = React.useState([]);
+
   React.useEffect(() => {
     console.log("Start ...");
     (async () => {
@@ -26,89 +22,34 @@ function Home() {
           PageSize: 20,
         },
       });
-      console.log(songs);
+      setItems(songs.body.Items);
     })();
   }, []);
 
   return (
     <div className="p-8">
-      <PersonTable />
+      <SongTable items={items} />
     </div>
   );
 }
 
-// 1. Define the shape of your data
-type Person = {
-  firstName: string;
-  lastName: string;
-  age: number;
+type SongType = {
+  path: string;
+  name: string;
+  folder: string;
+  size: number;
 };
 
-// 2. Give your data a stable reference (module scope, useState, useQuery, etc.)
-const data: Array<Person> = [
-  { firstName: "tanner", lastName: "linsley", age: 24 },
-  { firstName: "tandy", lastName: "miller", age: 40 },
-  { firstName: "joe", lastName: "dirte", age: 45 },
-];
-
-// 3. New in v9: declare which features this table uses (none yet)
-const features = tableFeatures({});
-
-// 4. Define your columns
-const columns: Array<ColumnDef<typeof features, Person>> = [
-  {
-    accessorKey: "firstName", // accessorKey shorthand
-    header: "First Name",
-    cell: (info) => info.getValue(),
-  },
-  {
-    accessorFn: (row) => row.lastName, // accessorFn alternative with a custom id
-    id: "lastName",
-    header: () => <span>Last Name</span>,
-    cell: (info) => <i>{info.getValue<string>()}</i>,
-  },
-  {
-    accessorKey: "age",
-    header: () => "Age",
-  },
-];
-
-export function PersonTable() {
-  // 5. Create the table instance
-  const table = useTable({
-    key: "person-table", // needed for devtools, omit if you don't want to use the devtools
-    features,
-    columns,
-    data,
-  });
-
-  // 6. Render markup from the table instance APIs
-  return (
-    <Table>
-      <TableHeader>
-        {table.getHeaderGroups().map((headerGroup) => (
-          <TableRow key={headerGroup.id}>
-            {headerGroup.headers.map((header) => (
-              <TableHead key={header.id}>
-                {header.isPlaceholder ? null : (
-                  <table.FlexRender header={header} />
-                )}
-              </TableHead>
-            ))}
-          </TableRow>
-        ))}
-      </TableHeader>
-      <TableBody>
-        {table.getRowModel().rows.map((row) => (
-          <TableRow key={row.id}>
-            {row.getAllCells().map((cell) => (
-              <TableCell key={cell.id}>
-                <table.FlexRender cell={cell} />
-              </TableCell>
-            ))}
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+const SongTable = (props: { items: SongType[] }) => {
+  const columns = React.useMemo<ST_ColumnDef<SongType>[]>(
+    () => [
+      { accessorKey: "name", header: "Name" },
+      { accessorKey: "path", header: "Path" },
+      { accessorKey: "folder", header: "Folder" },
+      { accessorKey: "size", header: "Size" },
+    ],
+    [],
   );
-}
+  const table = useShadcnTable({ columns, data: props.items });
+  return <ShadcnTable table={table} />;
+};
