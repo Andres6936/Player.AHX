@@ -27,8 +27,15 @@ function Home() {
   }, []);
 
   return (
-    <div className="p-8">
-      <SongTable items={items} />
+    <div className="flex flex-col p-8 min-h-screen min-w-screen">
+      <div className="relative flex flex-1">
+        <div className="absolute inset-0 flex flex-1">
+          <SongTable items={items} />
+        </div>
+      </div>
+      <div>
+        <p>Table</p>
+      </div>
     </div>
   );
 }
