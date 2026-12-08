@@ -1,19 +1,19 @@
-import { type ReactNode, useEffect } from 'react';
-import { cn } from '#/lib/utils.ts';
-import { type DivProps } from '#/components/ui/shadcn-table/types.ts';
-import { parseFromValuesOrFunc } from '#/components/ui/shadcn-table/shared/utils/utils.ts';
-import { ST_BottomToolbar } from '#/components/ui/shadcn-table/components/toolbar/ST_BottomToolbar.tsx';
-import { ST_HeaderFilterEditor } from '#/components/ui/shadcn-table/components/toolbar/ST_HeaderFilterEditor.tsx';
-import { ST_TopToolbar } from '#/components/ui/shadcn-table/components/toolbar/ST_TopToolbar.tsx';
-import { ST_TableContainer } from '#/components/ui/shadcn-table/components/table/ST_TableContainer.tsx';
+import { type ReactNode, useEffect } from "react";
+import { cn } from "#/lib/utils.ts";
+import { type DivProps } from "#/components/ui/shadcn-table/types.ts";
+import { parseFromValuesOrFunc } from "#/components/ui/shadcn-table/shared/utils/utils.ts";
+import { ST_BottomToolbar } from "#/components/ui/shadcn-table/components/toolbar/ST_BottomToolbar.tsx";
+import { ST_HeaderFilterEditor } from "#/components/ui/shadcn-table/components/toolbar/ST_HeaderFilterEditor.tsx";
+import { ST_TopToolbar } from "#/components/ui/shadcn-table/components/toolbar/ST_TopToolbar.tsx";
+import { ST_TableContainer } from "#/components/ui/shadcn-table/components/table/ST_TableContainer.tsx";
 import {
   getST_ViewSettingsKey,
   ST_VIEW_PENDING_ATTR,
   ST_ViewPendingScript,
-} from '#/components/ui/shadcn-table/components/table/ST_ViewPendingScript.tsx';
-import { useSTContext } from '#/components/ui/shadcn-table/context/ST_TableContext.tsx';
-import { useST_ComposedRef } from '#/components/ui/shadcn-table/hooks/useST_ComposedRef.ts';
-import { useST_FullScreenContainer } from '#/components/ui/shadcn-table/hooks/useST_FullScreenContainer.ts';
+} from "#/components/ui/shadcn-table/components/table/ST_ViewPendingScript.tsx";
+import { useSTContext } from "#/components/ui/shadcn-table/context/ST_TableContext.tsx";
+import { useST_ComposedRef } from "#/components/ui/shadcn-table/hooks/useST_ComposedRef.ts";
+import { useST_FullScreenContainer } from "#/components/ui/shadcn-table/hooks/useST_FullScreenContainer.ts";
 
 export type ST_TableLayoutProps = DivProps;
 
@@ -22,12 +22,12 @@ export type ST_TableLayoutProps = DivProps;
 // opaque. Without relative colour syntax the edge shadow falls back to the
 // border colour.
 const tableLayoutClassName =
-  'group/st relative flex flex-col gap-2 [--st-stripe:color-mix(in_srgb,var(--muted)_70%,var(--background))] dark:[--st-stripe:color-mix(in_srgb,var(--muted)_25%,var(--background))] [--st-hover:color-mix(in_srgb,var(--border)_50%,var(--background))] dark:[--st-hover:color-mix(in_srgb,var(--muted)_55%,var(--background))] [--st-selected:color-mix(in_srgb,var(--primary)_20%,var(--background))] [--st-edge-shadow:oklch(from_var(--background)_calc(l-0.08)_c_h)] supports-[not(color:oklch(from_red_l_c_h))]:[--st-edge-shadow:var(--border)]';
+  "group/st relative flex flex-col gap-2 [--st-stripe:color-mix(in_srgb,var(--muted)_70%,var(--background))] dark:[--st-stripe:color-mix(in_srgb,var(--muted)_25%,var(--background))] [--st-hover:color-mix(in_srgb,var(--border)_50%,var(--background))] dark:[--st-hover:color-mix(in_srgb,var(--muted)_55%,var(--background))] [--st-selected:color-mix(in_srgb,var(--primary)_20%,var(--background))] [--st-edge-shadow:oklch(from_var(--background)_calc(l-0.08)_c_h)] supports-[not(color:oklch(from_red_l_c_h))]:[--st-edge-shadow:var(--border)] min-w-full";
 
 // The bordered frame holds the scroll box and the bottom toolbar, with no
 // inner padding.
 const tableFrameClassName =
-  'relative flex min-h-0 flex-col overflow-hidden rounded-md border bg-background shadow';
+  "relative flex min-h-0 flex-col overflow-hidden rounded-md border bg-background shadow";
 
 const ST_TableLayoutContainer = ({
   children,
@@ -50,12 +50,12 @@ const ST_TableLayoutContainer = ({
   // follows it.
   useEffect(() => {
     const root = table.refs.tableLayoutRef.current;
-    if (!storageKey || !root || typeof MutationObserver === 'undefined') {
+    if (!storageKey || !root || typeof MutationObserver === "undefined") {
       return;
     }
     const clearBusy = () => {
       if (!root.hasAttribute(ST_VIEW_PENDING_ATTR)) {
-        root.removeAttribute('aria-busy');
+        root.removeAttribute("aria-busy");
       }
     };
     const observer = new MutationObserver(clearBusy);
@@ -67,7 +67,7 @@ const ST_TableLayoutContainer = ({
   return (
     <div
       data-slot="st-table-layout"
-      data-st-full-screen={containerProps['data-st-full-screen']}
+      data-st-full-screen={containerProps["data-st-full-screen"]}
       onKeyDown={containerProps.onKeyDown}
       tabIndex={containerProps.tabIndex}
       {...layoutDivProps}
@@ -86,7 +86,7 @@ const ST_TableLayoutContainer = ({
       {children}
       <div
         data-slot="st-table-frame"
-        className={cn(tableFrameClassName, isFullScreen && 'flex-1')}
+        className={cn(tableFrameClassName, isFullScreen && "flex-1")}
       >
         {frame}
       </div>
