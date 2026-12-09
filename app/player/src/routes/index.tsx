@@ -57,6 +57,12 @@ const SongTable = (props: { items: SongType[] }) => {
     ],
     [],
   );
-  const table = useShadcnTable({ columns, data: props.items });
+  const table = useShadcnTable({
+    columns,
+    data: props.items,
+    stTableLayoutProps: {
+      className: "min-w-full",
+    },
+  });
   return <ShadcnTable table={table} />;
 };

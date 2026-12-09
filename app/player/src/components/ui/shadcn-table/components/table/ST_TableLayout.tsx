@@ -22,7 +22,7 @@ export type ST_TableLayoutProps = DivProps;
 // opaque. Without relative colour syntax the edge shadow falls back to the
 // border colour.
 const tableLayoutClassName =
-  "group/st relative flex flex-col gap-2 [--st-stripe:color-mix(in_srgb,var(--muted)_70%,var(--background))] dark:[--st-stripe:color-mix(in_srgb,var(--muted)_25%,var(--background))] [--st-hover:color-mix(in_srgb,var(--border)_50%,var(--background))] dark:[--st-hover:color-mix(in_srgb,var(--muted)_55%,var(--background))] [--st-selected:color-mix(in_srgb,var(--primary)_20%,var(--background))] [--st-edge-shadow:oklch(from_var(--background)_calc(l-0.08)_c_h)] supports-[not(color:oklch(from_red_l_c_h))]:[--st-edge-shadow:var(--border)] min-w-full";
+  "group/st relative flex flex-col gap-2 [--st-stripe:color-mix(in_srgb,var(--muted)_70%,var(--background))] dark:[--st-stripe:color-mix(in_srgb,var(--muted)_25%,var(--background))] [--st-hover:color-mix(in_srgb,var(--border)_50%,var(--background))] dark:[--st-hover:color-mix(in_srgb,var(--muted)_55%,var(--background))] [--st-selected:color-mix(in_srgb,var(--primary)_20%,var(--background))] [--st-edge-shadow:oklch(from_var(--background)_calc(l-0.08)_c_h)] supports-[not(color:oklch(from_red_l_c_h))]:[--st-edge-shadow:var(--border)]";
 
 // The bordered frame holds the scroll box and the bottom toolbar, with no
 // inner padding.
