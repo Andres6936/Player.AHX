@@ -7,6 +7,8 @@ import {
 } from "@/components/ui/shadcn-table";
 
 import { getSongs } from "#/server/actions/songs/getSongs";
+import { AHXMaster, AHXSong } from "#/lib/ahx";
+import { getSongByName } from "#/server/actions/songs/getSongByName";
 
 export const Route = createFileRoute("/")({ component: Home });
 
@@ -27,18 +29,85 @@ function Home() {
   }, []);
 
   return (
-    <div className="flex flex-col p-8 min-h-screen min-w-screen">
+    <div className="flex flex-col py-4 px-5 min-h-screen min-w-screen">
       <div className="relative flex flex-1">
         <div className="absolute inset-0 flex flex-1">
           <SongTable items={items} />
         </div>
       </div>
       <div>
-        <p>Table</p>
+        <PlayerTrack />
       </div>
     </div>
   );
 }
+
+const PlayerTrack = () => {
+  const masterRef = React.useRef<AHXMaster | null>(null);
+  const songRef = React.useRef<AHXSong | null>(null);
+  const [isReady, setIsReady] = React.useState(false);
+  const [isPlaying, setIsPlaying] = React.useState(false);
+
+  React.useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      const stream = await getSongByName({
+        data: { Name: "AHX" },
+      });
+      const buffer = await stream.arrayBuffer();
+
+      if (cancelled) return;
+
+      const song = new AHXSong();
+      song.LoadSongFromBuffer(buffer);
+      songRef.current = song;
+      setIsReady(true);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handlePlay = async () => {
+    if (!songRef.current) return;
+
+    // Instantiate AHXMaster inside the user gesture so its AudioContext starts unlocked
+    if (!masterRef.current) {
+      masterRef.current = new AHXMaster();
+    }
+
+    // If AHXMaster exposes its underlying AudioContext, ensure it is resumed
+    const ctx =
+      (
+        masterRef.current as unknown as {
+          audioContext?: AudioContext;
+          ctx?: AudioContext;
+        }
+      ).audioContext ??
+      (masterRef.current as unknown as { ctx?: AudioContext }).ctx;
+
+    if (ctx && ctx.state === "suspended") {
+      await ctx.resume();
+    }
+
+    masterRef.current.Play(songRef.current);
+    setIsPlaying(true);
+  };
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={handlePlay}
+        disabled={!isReady || isPlaying}
+      >
+        {!isReady ? "Loading..." : isPlaying ? "Playing" : "Play AHX"}
+      </button>
+    </div>
+  );
+};
 
 type SongType = {
   path: string;
@@ -60,6 +129,7 @@ const SongTable = (props: { items: SongType[] }) => {
   const table = useShadcnTable({
     columns,
     data: props.items,
+    renderTopToolbar: false,
     stTableLayoutProps: {
       className: "min-w-full",
     },
