@@ -1,13 +1,24 @@
-import { createFileRoute } from "@tanstack/react-router";
 import React from "react";
+import { PauseIcon, PlayIcon } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+
 import {
   ShadcnTable,
   useShadcnTable,
   type ST_ColumnDef,
 } from "@/components/ui/shadcn-table";
+import {
+  AudioPlayer,
+  AudioPlayerPlay,
+  AudioPlayerRate,
+  AudioPlayerSeek,
+  AudioPlayerTime,
+} from "@/components/ui/audio-player";
 
-import { getSongs } from "#/server/actions/songs/getSongs";
 import { AHXMaster, AHXSong } from "#/lib/ahx";
+
+// Server Actions
+import { getSongs } from "#/server/actions/songs/getSongs";
 import { getSongByName } from "#/server/actions/songs/getSongByName";
 
 export const Route = createFileRoute("/")({ component: Home });
@@ -29,7 +40,7 @@ function Home() {
   }, []);
 
   return (
-    <div className="flex flex-col py-4 px-5 min-h-screen min-w-screen">
+    <div className="flex flex-col gap-2 py-4 px-5 min-h-screen min-w-screen">
       <div className="relative flex flex-1">
         <div className="absolute inset-0 flex flex-1">
           <SongTable items={items} />
@@ -97,7 +108,7 @@ const PlayerTrack = () => {
   };
 
   return (
-    <div>
+    <div className="flex flex-row gap-2 items-center justify-center bg-white py-4 rounded-md shadow">
       <button
         type="button"
         onClick={handlePlay}
@@ -105,6 +116,15 @@ const PlayerTrack = () => {
       >
         {!isReady ? "Loading..." : isPlaying ? "Playing" : "Play AHX"}
       </button>
+
+      <AudioPlayer className="w-full max-w-md rounded-full border py-1 pr-3 pl-1">
+        <AudioPlayerPlay className="size-8">
+          {({ playing }) => (playing ? <PauseIcon /> : <PlayIcon />)}
+        </AudioPlayerPlay>
+        <AudioPlayerSeek />
+        <AudioPlayerTime type="remaining" />
+        <AudioPlayerRate />
+      </AudioPlayer>
     </div>
   );
 };
