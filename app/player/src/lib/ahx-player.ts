@@ -56,6 +56,15 @@ export class AHXPlayer {
     ];
   }
 
+  public getTotalFrames() {
+    return this.Song.PositionNr * this.Song.TrackLength * this.Tempo;
+  }
+
+  public getDurationSeconds() {
+    const speed = this.Song.SpeedMultiplier || 1;
+    return this.getTotalFrames() / (50 * speed);
+  }
+
   InitSong(song: AHXSong) {
     this.Song = song;
   }

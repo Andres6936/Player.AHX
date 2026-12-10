@@ -3,7 +3,7 @@ import type {
   AudioPlayerStatus,
 } from "#/hooks/use-audio-player";
 
-import { AHXOutput } from "./ahx-output";
+import { AHXOutput, setAHXMasterVolume } from "./ahx-output";
 import { AHXPlayer } from "./ahx-player";
 import type { AHXSong } from "./ahx-song";
 
@@ -14,7 +14,11 @@ export class AHXMaster implements AudioPlayerController {
   private bufferSize: number;
   private bufferFull: number;
   private bufferOffset: number;
+  private listeners = new Set<() => void>();
 
+  private _volume = 1;
+  private _muted = false;
+  private _loop = false;
   public status: AudioPlayerStatus = "idle";
 
   constructor() {
@@ -35,11 +39,12 @@ export class AHXMaster implements AudioPlayerController {
   }
 
   get currentTime() {
-    return this.Output.Player.PosNr;
+    const speed = this.Output.Player.Song.SpeedMultiplier || 1;
+    return this.Output.Player.PlayingTime / (50 * speed);
   }
 
   get duration() {
-    return this.Output.Player.Song.PositionNr - 1;
+    return this.Output.Player.getDurationSeconds();
   }
 
   get buffered() {
@@ -47,11 +52,11 @@ export class AHXMaster implements AudioPlayerController {
   }
 
   get volume() {
-    return 1;
+    return this._volume;
   }
 
   get muted() {
-    return false;
+    return this._muted;
   }
 
   get playbackRate() {
@@ -59,7 +64,7 @@ export class AHXMaster implements AudioPlayerController {
   }
 
   get loop() {
-    return false;
+    return this._loop;
   }
 
   get error() {
@@ -76,50 +81,53 @@ export class AHXMaster implements AudioPlayerController {
   }
 
   async play() {
-    // Initialisierung des AudioContext erst bei Play-Aufruf
-    if (!this.AudioContext) {
-      const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
-      this.AudioContext = new AudioCtxClass();
+    if (this.status === "paused" && this.AudioContext && this.AudioNode) {
+      await this.AudioContext.resume();
+      this.status = "playing";
+      this.notify();
+    } else if (this.status === "ended") {
+      this.Output.Player.InitSubsong(0);
+      await this.AudioContext?.resume();
+      this.status = "playing";
+      this.notify();
+    } else {
+      // Initialisierung des AudioContext erst bei Play-Aufruf
+      if (!this.AudioContext) {
+        this.AudioContext = new window.AudioContext();
+      }
+
+      this.Output.Init(this.AudioContext.sampleRate);
+
+      this.bufferFull = 0;
+      this.bufferOffset = 0;
+
+      if (this.AudioNode) this.AudioNode.disconnect();
+
+      // ScriptProcessor ist deprecated, aber für diesen Port die einfachste Lösung
+      // ohne kompletten Rewrite auf AudioWorklet
+      this.AudioNode = this.AudioContext.createScriptProcessor(
+        this.bufferSize,
+        0,
+        2,
+      );
+
+      const self = this;
+      this.AudioNode.onaudioprocess = function (e) {
+        self.mixer(e);
+      };
+
+      this.AudioNode.connect(this.AudioContext.destination);
+      this.status = "playing";
+      this.notify();
     }
-
-    // Sicherstellen, dass der Context läuft (Browser Autoplay Policy)
-    if (this.AudioContext.state === "suspended") {
-      this.AudioContext.resume();
-    }
-
-    this.status = "playing";
-    this.Output.Init(this.AudioContext.sampleRate);
-
-    this.bufferFull = 0;
-    this.bufferOffset = 0;
-
-    if (this.AudioNode) this.AudioNode.disconnect();
-
-    // ScriptProcessor ist deprecated, aber für diesen Port die einfachste Lösung
-    // ohne kompletten Rewrite auf AudioWorklet
-    this.AudioNode = this.AudioContext.createScriptProcessor(
-      this.bufferSize,
-      0,
-      2,
-    );
-
-    const self = this;
-    this.AudioNode.onaudioprocess = function (e) {
-      self.mixer(e);
-    };
-
-    this.AudioNode.connect(this.AudioContext.destination);
   }
 
   pause() {
-    if (this.AudioNode) {
-      this.AudioNode.disconnect();
-      this.AudioNode = null;
-    }
     if (this.AudioContext) {
       this.AudioContext.suspend();
     }
     this.status = "paused";
+    this.notify();
   }
 
   async toggle() {
@@ -129,21 +137,36 @@ export class AHXMaster implements AudioPlayerController {
     else if (this.status === "playing") this.pause();
   }
 
-  seek(seconds: number) {}
+  seek(seconds: number) {
+    this.notify();
+  }
 
-  setVolume(volume: number) {}
+  setVolume(volume: number) {
+    this._volume = Math.max(0, Math.min(1, volume));
+    setAHXMasterVolume(this._muted ? 0 : this._volume);
+    this.notify();
+  }
 
-  setMuted(muted: boolean) {}
+  setMuted(muted: boolean) {
+    this._muted = muted;
+    setAHXMasterVolume(muted ? 0 : this._volume);
+    this.notify();
+  }
 
   setPlaybackRate(rate: number) {}
 
-  setLoop(loop: boolean) {}
+  setLoop(loop: boolean) {
+    this._loop = loop;
+    this.notify();
+  }
 
   setSong(song: AHXSong) {
     this.status = "loading";
+    this.notify();
     this.Output.Player.InitSong(song);
     this.Output.Player.InitSubsong(0);
     this.status = "ready";
+    this.notify();
   }
 
   mixer(e: AudioProcessingEvent) {
@@ -172,6 +195,29 @@ export class AHXMaster implements AudioPlayerController {
       if (this.bufferOffset >= this.bufferFull) {
         this.bufferOffset = this.bufferFull = 0;
       }
+    }
+
+    if (this.Output.Player.SongEndReached === 1) {
+      if (this.loop) {
+        this.Output.Player.SongEndReached = 0;
+      } else {
+        this.AudioContext?.suspend();
+        this.status = "ended";
+        this.notify();
+      }
+    }
+  }
+
+  public subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private notify() {
+    for (const listener of this.listeners) {
+      listener();
     }
   }
 }
