@@ -1,8 +1,11 @@
-import { AHXOutput, AHXPlayer, AHXSong } from "./ahx";
 import type {
   AudioPlayerController,
   AudioPlayerStatus,
 } from "#/hooks/use-audio-player";
+
+import { AHXOutput } from "./ahx";
+import { AHXPlayer } from "./ahx-player";
+import type { AHXSong } from "./ahx-song";
 
 export class AHXMaster implements AudioPlayerController {
   private Output: AHXOutput;
@@ -121,9 +124,9 @@ export class AHXMaster implements AudioPlayerController {
 
   async toggle() {
     if (this.status === "ready") this.play();
-    if (this.status === "ended") this.play();
-    if (this.status === "paused") this.play();
-    if (this.status === "playing") this.pause();
+    else if (this.status === "ended") this.play();
+    else if (this.status === "paused") this.play();
+    else if (this.status === "playing") this.pause();
   }
 
   seek(seconds: number) {}
