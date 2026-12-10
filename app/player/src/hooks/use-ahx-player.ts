@@ -45,6 +45,17 @@ export const useAhxPlayer = (song: AHXSong | null): AudioPlayerController => {
     [song],
   );
 
+  React.useEffect(
+    function updateCurrentTime() {
+      if (master.playing) {
+        const intervalId = setInterval(() => setVersion((v) => v + 1), 250);
+
+        return () => clearInterval(intervalId);
+      }
+    },
+    [master, master.playing],
+  );
+
   return React.useMemo(
     () => ({
       buffered: master.buffered,
