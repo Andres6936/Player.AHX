@@ -1,23 +1,74 @@
 import { AHXStream } from "./ahx-stream";
 
-export class AHXSong {
-  constructor() {
-    this.Name = "";
-    this.Restart = 0;
-    this.PositionNr = 0;
-    this.TrackLength = 0;
-    this.TrackNr = 0;
-    this.InstrumentNr = 0;
-    this.SubsongNr = 0;
-    this.Revision = 0;
-    this.SpeedMultiplier = 0;
-    this.Positions = [];
-    this.Tracks = [];
-    this.Instruments = [];
-    this.Subsongs = [];
-  }
+type PositionType = {
+  Track: number[];
+  Transpose: number[];
+};
 
-  async LoadSong(url) {
+type TrackType = {
+  Note: number;
+  Instrument: number;
+  FX: number;
+  FXParam: number;
+};
+
+type EntryType = {
+  Note: number;
+  Fixed: number;
+  Waveform: number;
+  FX: [number, number];
+  FXParam: [number, number];
+};
+
+type InstrumentType = {
+  Name: string;
+  Volume: number;
+  WaveLength: number;
+  Envelope: {
+    aFrames: number;
+    aVolume: number;
+    dFrames: number;
+    dVolume: number;
+    sFrames: number;
+    rFrames: number;
+    rVolume: number;
+  };
+  FilterLowerLimit: number;
+  FilterUpperLimit: number;
+  FilterSpeed: number;
+  SquareLowerLimit: number;
+  SquareUpperLimit: number;
+  SquareSpeed: number;
+  VibratoDelay: number;
+  VibratoDepth: number;
+  VibratoSpeed: number;
+  HardCutRelease: number;
+  HardCutReleaseFrames: number;
+  PList: {
+    Speed: number;
+    Length: number;
+    Entries: EntryType[];
+  };
+};
+
+export class AHXSong {
+  public Name = "";
+  public Restart = 0;
+  public PositionNr = 0;
+  public TrackLength = 0;
+  public TrackNr = 0;
+  public InstrumentNr = 0;
+  public SubsongNr = 0;
+  public Revision = 0;
+  public SpeedMultiplier = 0;
+  public Positions: PositionType[] = [];
+  public Tracks: TrackType[][] = [];
+  public Instruments: InstrumentType[] = [];
+  public Subsongs: number[] = [];
+
+  constructor() {}
+
+  async LoadSong(url: string | URL | Request) {
     try {
       const response = await fetch(url);
       const buffer = await response.arrayBuffer();
@@ -41,7 +92,7 @@ export class AHXSong {
     }
   }
 
-  InitSong(stream) {
+  InitSong(stream: AHXStream) {
     stream.pos = 3;
     this.Revision = stream.readByte();
     let SBPtr = 14;
@@ -69,7 +120,7 @@ export class AHXSong {
 
     // Position List
     for (let i = 0; i < this.PositionNr; i++) {
-      const Pos = { Track: [], Transpose: [] };
+      const Pos: PositionType = { Track: [], Transpose: [] };
       for (let j = 0; j < 4; j++) {
         Pos.Track.push(stream.readByteAt(SBPtr++));
         let Transpose = stream.readByteAt(SBPtr++);
@@ -82,7 +133,7 @@ export class AHXSong {
     // Tracks
     const MaxTrack = this.TrackNr;
     for (let i = 0; i < MaxTrack + 1; i++) {
-      const Track = [];
+      const Track: TrackType[] = [];
       if ((stream.readByteAt(6) & 0x80) == 0x80 && i == 0) {
         // empty track
         for (let j = 0; j < this.TrackLength; j++) {
@@ -149,7 +200,7 @@ export class AHXSong {
       SBPtr += 22;
 
       for (let j = 0; j < Instrument.PList.Length; j++) {
-        const Entry = {
+        const Entry: EntryType = {
           Note: 0,
           Fixed: 0,
           Waveform: 0,
