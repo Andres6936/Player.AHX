@@ -15,7 +15,7 @@ import {
   AudioPlayerTime,
 } from "@/components/ui/audio-player";
 
-import { AHXSong } from "#/lib/ahx";
+import { AHXSong } from "#/lib/ahx-song";
 import { AHXMaster } from "#/lib/ahx-controller";
 
 // Server Actions
