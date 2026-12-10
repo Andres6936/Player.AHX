@@ -792,7 +792,7 @@ class AHXSong {
 }
 
 class AHXPlayer {
-  constructor(waves) {
+  constructor(waves: AHXWaves) {
     this.StepWaitFrames = 0;
     this.GetNewPosition = 0;
     this.SongEndReached = 0;
@@ -830,7 +830,7 @@ class AHXPlayer {
     ];
   }
 
-  InitSong(song) {
+  InitSong(song: AHXSong) {
     this.Song = song;
   }
 

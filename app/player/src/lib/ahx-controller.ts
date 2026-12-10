@@ -1,4 +1,4 @@
-import { AHXOutput, AHXPlayer } from "./ahx";
+import { AHXOutput, AHXPlayer, AHXSong } from "./ahx";
 import type {
   AudioPlayerController,
   AudioPlayerStatus,
@@ -12,6 +12,8 @@ export class AHXMaster implements AudioPlayerController {
   private bufferFull: number;
   private bufferOffset: number;
 
+  public status: AudioPlayerStatus = "idle";
+
   constructor() {
     this.Output = new AHXOutput(new AHXPlayer());
     this.AudioContext = null;
@@ -23,10 +25,6 @@ export class AHXMaster implements AudioPlayerController {
 
   get element() {
     return null;
-  }
-
-  get status(): AudioPlayerStatus {
-    return "idle";
   }
 
   get playing() {
@@ -86,6 +84,7 @@ export class AHXMaster implements AudioPlayerController {
       this.AudioContext.resume();
     }
 
+    this.status = "playing";
     this.Output.Init(this.AudioContext.sampleRate);
 
     this.bufferFull = 0;
@@ -117,6 +116,7 @@ export class AHXMaster implements AudioPlayerController {
     if (this.AudioContext) {
       this.AudioContext.suspend();
     }
+    this.status = "paused";
   }
 
   async toggle() {}
@@ -131,9 +131,11 @@ export class AHXMaster implements AudioPlayerController {
 
   setLoop(loop: boolean) {}
 
-  setSong(song) {
+  setSong(song: AHXSong) {
+    this.status = "loading";
     this.Output.Player.InitSong(song);
     this.Output.Player.InitSubsong(0);
+    this.status = "ready";
   }
 
   mixer(e) {
