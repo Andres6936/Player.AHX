@@ -2,48 +2,57 @@ import { AHXSong } from "./ahx-song";
 import { AHXVoice } from "./ahx-voice";
 import { AHXWaves } from "./ahx-waves";
 
-const toSixtyTwo = (a) => {
+const toSixtyTwo = (a: number) => {
   if (a < 0) return 0;
   if (a > 62) return 62;
   return a;
 };
 
 export class AHXPlayer {
-  constructor(waves: AHXWaves) {
-    this.StepWaitFrames = 0;
-    this.GetNewPosition = 0;
-    this.SongEndReached = 0;
-    this.TimingValue = 0;
-    this.PatternBreak = 0;
-    this.MainVolume = 0x40;
-    this.Playing = 0;
-    this.Tempo = 0;
-    this.PosNr = 0;
-    this.PosJump = 0;
-    this.NoteNr = 0;
-    this.PosJumpNote = 0;
+  public StepWaitFrames = 0;
+  public GetNewPosition = 0;
+  public SongEndReached = 0;
+  public TimingValue = 0;
+  public PatternBreak = 0;
+  public MainVolume = 0x40;
+  public Playing = 0;
+  public Tempo = 0;
+  public PosNr = 0;
+  public PosJump = 0;
+  public NoteNr = 0;
+  public PosJumpNote = 0;
+  public Waves: AHXWaves;
+
+  public Voices: [AHXVoice, AHXVoice, AHXVoice, AHXVoice];
+  public WNRandom = 0;
+  public Song = new AHXSong();
+  public PlayingTime = 0;
+
+  private VibratoTable = [
+    0, 24, 49, 74, 97, 120, 141, 161, 180, 197, 212, 224, 235, 244, 250, 253,
+    255, 253, 250, 244, 235, 224, 212, 197, 180, 161, 141, 120, 97, 74, 49, 24,
+    0, -24, -49, -74, -97, -120, -141, -161, -180, -197, -212, -224, -235, -244,
+    -250, -253, -255, -253, -250, -244, -235, -224, -212, -197, -180, -161,
+    -141, -120, -97, -74, -49, -24,
+  ];
+
+  private PeriodTable = [
+    0x0000, 0x0d60, 0x0ca0, 0x0be8, 0x0b40, 0x0a98, 0x0a00, 0x0970, 0x08e8,
+    0x0868, 0x07f0, 0x0780, 0x0714, 0x06b0, 0x0650, 0x05f4, 0x05a0, 0x054c,
+    0x0500, 0x04b8, 0x0474, 0x0434, 0x03f8, 0x03c0, 0x038a, 0x0358, 0x0328,
+    0x02fa, 0x02d0, 0x02a6, 0x0280, 0x025c, 0x023a, 0x021a, 0x01fc, 0x01e0,
+    0x01c5, 0x01ac, 0x0194, 0x017d, 0x0168, 0x0153, 0x0140, 0x012e, 0x011d,
+    0x010d, 0x00fe, 0x00f0, 0x00e2, 0x00d6, 0x00ca, 0x00be, 0x00b4, 0x00aa,
+    0x00a0, 0x0097, 0x008f, 0x0087, 0x007f, 0x0078, 0x0071,
+  ];
+
+  constructor(waves?: AHXWaves) {
     this.Waves = waves || new AHXWaves();
-    this.Voices = [];
-    this.WNRandom = 0;
-    this.Song = new AHXSong();
-    this.PlayingTime = 0;
-
-    this.VibratoTable = [
-      0, 24, 49, 74, 97, 120, 141, 161, 180, 197, 212, 224, 235, 244, 250, 253,
-      255, 253, 250, 244, 235, 224, 212, 197, 180, 161, 141, 120, 97, 74, 49,
-      24, 0, -24, -49, -74, -97, -120, -141, -161, -180, -197, -212, -224, -235,
-      -244, -250, -253, -255, -253, -250, -244, -235, -224, -212, -197, -180,
-      -161, -141, -120, -97, -74, -49, -24,
-    ];
-
-    this.PeriodTable = [
-      0x0000, 0x0d60, 0x0ca0, 0x0be8, 0x0b40, 0x0a98, 0x0a00, 0x0970, 0x08e8,
-      0x0868, 0x07f0, 0x0780, 0x0714, 0x06b0, 0x0650, 0x05f4, 0x05a0, 0x054c,
-      0x0500, 0x04b8, 0x0474, 0x0434, 0x03f8, 0x03c0, 0x038a, 0x0358, 0x0328,
-      0x02fa, 0x02d0, 0x02a6, 0x0280, 0x025c, 0x023a, 0x021a, 0x01fc, 0x01e0,
-      0x01c5, 0x01ac, 0x0194, 0x017d, 0x0168, 0x0153, 0x0140, 0x012e, 0x011d,
-      0x010d, 0x00fe, 0x00f0, 0x00e2, 0x00d6, 0x00ca, 0x00be, 0x00b4, 0x00aa,
-      0x00a0, 0x0097, 0x008f, 0x0087, 0x007f, 0x0078, 0x0071,
+    this.Voices = [
+      new AHXVoice(),
+      new AHXVoice(),
+      new AHXVoice(),
+      new AHXVoice(),
     ];
   }
 
