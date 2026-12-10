@@ -38,7 +38,7 @@ export class AHXMaster implements AudioPlayerController {
   }
 
   get duration() {
-    return 0;
+    return 14;
   }
 
   get buffered() {
@@ -46,7 +46,7 @@ export class AHXMaster implements AudioPlayerController {
   }
 
   get volume() {
-    return 0;
+    return 1;
   }
 
   get muted() {
@@ -54,7 +54,7 @@ export class AHXMaster implements AudioPlayerController {
   }
 
   get playbackRate() {
-    return 0;
+    return 1;
   }
 
   get loop() {
