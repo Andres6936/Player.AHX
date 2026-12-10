@@ -182,7 +182,6 @@ export class AHXMaster implements AudioPlayerController {
     while (want > 0) {
       if (this.bufferFull == 0) {
         this.Output.MixBuffer();
-        if (this.Output.Player.SongEndReached === 1 && !this.loop) break;
         this.bufferFull = this.Output.BufferSize;
         this.bufferOffset = 0;
       }
@@ -199,6 +198,7 @@ export class AHXMaster implements AudioPlayerController {
       if (this.bufferOffset >= this.bufferFull) {
         this.bufferOffset = this.bufferFull = 0;
       }
+      if (this.Output.Player.SongEndReached === 1 && !this.loop) break;
     }
 
     if (out < this.bufferSize) {
