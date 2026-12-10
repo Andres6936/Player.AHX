@@ -119,7 +119,12 @@ export class AHXMaster implements AudioPlayerController {
     this.status = "paused";
   }
 
-  async toggle() {}
+  async toggle() {
+    if (this.status === "ready") this.play();
+    if (this.status === "ended") this.play();
+    if (this.status === "paused") this.play();
+    if (this.status === "playing") this.pause();
+  }
 
   seek(seconds: number) {}
 
