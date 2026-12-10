@@ -35,11 +35,11 @@ export class AHXMaster implements AudioPlayerController {
   }
 
   get currentTime() {
-    return 0;
+    return this.Output.Player.PosNr;
   }
 
   get duration() {
-    return 14;
+    return this.Output.Player.Song.PositionNr - 1;
   }
 
   get buffered() {
