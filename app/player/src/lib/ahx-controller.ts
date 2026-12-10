@@ -44,7 +44,10 @@ export class AHXMaster implements AudioPlayerController {
   }
 
   get duration() {
-    return this.Output.Player.getDurationSeconds();
+    const totalTicks = this.Output.Player.totalTicks;
+    if (!totalTicks) return 0;
+    const speed = this.Output.Player.Song.SpeedMultiplier || 1;
+    return totalTicks / (50 * speed);
   }
 
   get buffered() {
@@ -168,6 +171,7 @@ export class AHXMaster implements AudioPlayerController {
     this.notify();
     this.Output.Player.InitSong(song);
     this.Output.Player.InitSubsong(0);
+    this.Output.Player.calculateTotalTicks();
     this.status = "ready";
     this.notify();
   }

@@ -28,6 +28,8 @@ export class AHXPlayer {
   public Song = new AHXSong();
   public PlayingTime = 0;
 
+  public totalTicks = 0;
+
   private VibratoTable = [
     0, 24, 49, 74, 97, 120, 141, 161, 180, 197, 212, 224, 235, 244, 250, 253,
     255, 253, 250, 244, 235, 224, 212, 197, 180, 161, 141, 120, 97, 74, 49, 24,
@@ -753,5 +755,22 @@ export class AHXPlayer {
         this.Voices[v].PerfSpeed = this.Voices[v].PerfWait = FXParam;
         break;
     }
+  }
+
+  public calculateTotalTicks() {
+    const speed = this.Song.SpeedMultiplier || 1;
+    const sim = new AHXPlayer(this.Waves);
+    sim.InitSong(this.Song);
+    sim.InitSubsong(0);
+    const maxTicks = 50 * 60 * 15 * speed;
+    while (
+      sim.SongEndReached === 0 &&
+      sim.Tempo > 0 &&
+      sim.PlayingTime < maxTicks
+    ) {
+      sim.PlayIRQ();
+    }
+
+    this.totalTicks = sim.PlayingTime;
   }
 }
