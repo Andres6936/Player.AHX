@@ -28,7 +28,7 @@ export class AHXMaster implements AudioPlayerController {
   }
 
   get playing() {
-    return false;
+    return this.status === "playing";
   }
 
   get currentTime() {
