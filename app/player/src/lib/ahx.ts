@@ -1522,7 +1522,14 @@ class AHXPlayer {
 }
 
 class AHXOutput {
-  constructor(player) {
+  public Player: AHXPlayer;
+  private pos: [number, number, number, number];
+  private MixingBufferL: number[];
+  private MixingBufferR: number[];
+  private BufferSize: number;
+  private Frequency: number;
+
+  constructor(player: AHXPlayer) {
     this.Player = player;
     this.pos = [0, 0, 0, 0];
     this.MixingBufferL = [];
@@ -1610,98 +1617,11 @@ class AHXOutput {
   }
 }
 
-class AHXMasterBase {
-  constructor() {
-    this.Output = new AHXOutput(new AHXPlayer());
-    this.AudioContext = null;
-    this.AudioNode = null;
-    this.bufferSize = 8192;
-    this.bufferFull = 0;
-    this.bufferOffset = 0;
-  }
-
-  Play(song) {
-    this.Output.Player.InitSong(song);
-    this.Output.Player.InitSubsong(0);
-
-    // Initialisierung des AudioContext erst bei Play-Aufruf
-    if (!this.AudioContext) {
-      const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
-      this.AudioContext = new AudioCtxClass();
-    }
-
-    // Sicherstellen, dass der Context läuft (Browser Autoplay Policy)
-    if (this.AudioContext.state === "suspended") {
-      this.AudioContext.resume();
-    }
-
-    this.Output.Init(this.AudioContext.sampleRate);
-
-    this.bufferFull = 0;
-    this.bufferOffset = 0;
-
-    if (this.AudioNode) this.AudioNode.disconnect();
-
-    // ScriptProcessor ist deprecated, aber für diesen Port die einfachste Lösung
-    // ohne kompletten Rewrite auf AudioWorklet
-    this.AudioNode = this.AudioContext.createScriptProcessor(
-      this.bufferSize,
-      0,
-      2,
-    );
-
-    const self = this;
-    this.AudioNode.onaudioprocess = function (e) {
-      self.mixer(e);
-    };
-
-    this.AudioNode.connect(this.AudioContext.destination);
-  }
-
-  Stop() {
-    if (this.AudioNode) {
-      this.AudioNode.disconnect();
-      this.AudioNode = null;
-    }
-    if (this.AudioContext) {
-      this.AudioContext.suspend();
-    }
-  }
-
-  mixer(e) {
-    let want = this.bufferSize;
-    const buffer = e.outputBuffer;
-    const left = buffer.getChannelData(0);
-    const right = buffer.getChannelData(1);
-    let out = 0;
-
-    while (want > 0) {
-      if (this.bufferFull == 0) {
-        this.Output.MixBuffer();
-        this.bufferFull = this.Output.BufferSize;
-        this.bufferOffset = 0;
-      }
-
-      let can = Math.min(this.bufferFull - this.bufferOffset, want);
-      want -= can;
-      while (can-- > 0) {
-        // Zuweisung auf den linken und rechten Audio-Kanal
-        left[out] = this.Output.MixingBufferL[this.bufferOffset] / (128 * 4);
-        right[out] = this.Output.MixingBufferR[this.bufferOffset] / (128 * 4);
-        this.bufferOffset++;
-        out++;
-      }
-      if (this.bufferOffset >= this.bufferFull) {
-        this.bufferOffset = this.bufferFull = 0;
-      }
-    }
-  }
-}
-
 // --- Exports ---
 
 export {
-  AHXMasterBase as AHXMaster,
+  AHXOutput,
+  AHXPlayer,
   AHXSong,
   setAHXMasterVolume,
   setAHXOversampling,

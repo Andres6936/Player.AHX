@@ -1,0 +1,167 @@
+import { AHXOutput, AHXPlayer } from "./ahx";
+import type {
+  AudioPlayerController,
+  AudioPlayerStatus,
+} from "#/hooks/use-audio-player";
+
+export class AHXMaster implements AudioPlayerController {
+  private Output: AHXOutput;
+  private AudioContext: AudioContext | null;
+  private AudioNode: ScriptProcessorNode | null;
+  private bufferSize: number;
+  private bufferFull: number;
+  private bufferOffset: number;
+
+  constructor() {
+    this.Output = new AHXOutput(new AHXPlayer());
+    this.AudioContext = null;
+    this.AudioNode = null;
+    this.bufferSize = 8192;
+    this.bufferFull = 0;
+    this.bufferOffset = 0;
+  }
+
+  get element() {
+    return null;
+  }
+
+  get status(): AudioPlayerStatus {
+    return "idle";
+  }
+
+  get playing() {
+    return false;
+  }
+
+  get currentTime() {
+    return 0;
+  }
+
+  get duration() {
+    return 0;
+  }
+
+  get buffered() {
+    return 0;
+  }
+
+  get volume() {
+    return 0;
+  }
+
+  get muted() {
+    return false;
+  }
+
+  get playbackRate() {
+    return 0;
+  }
+
+  get loop() {
+    return false;
+  }
+
+  get error() {
+    return null;
+  }
+
+  get time() {
+    return {
+      subscribe: (listener: (frame: number) => void) => {
+        listener(0);
+        return () => {};
+      },
+    };
+  }
+
+  async play() {
+    // Initialisierung des AudioContext erst bei Play-Aufruf
+    if (!this.AudioContext) {
+      const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+      this.AudioContext = new AudioCtxClass();
+    }
+
+    // Sicherstellen, dass der Context läuft (Browser Autoplay Policy)
+    if (this.AudioContext.state === "suspended") {
+      this.AudioContext.resume();
+    }
+
+    this.Output.Init(this.AudioContext.sampleRate);
+
+    this.bufferFull = 0;
+    this.bufferOffset = 0;
+
+    if (this.AudioNode) this.AudioNode.disconnect();
+
+    // ScriptProcessor ist deprecated, aber für diesen Port die einfachste Lösung
+    // ohne kompletten Rewrite auf AudioWorklet
+    this.AudioNode = this.AudioContext.createScriptProcessor(
+      this.bufferSize,
+      0,
+      2,
+    );
+
+    const self = this;
+    this.AudioNode.onaudioprocess = function (e) {
+      self.mixer(e);
+    };
+
+    this.AudioNode.connect(this.AudioContext.destination);
+  }
+
+  pause() {
+    if (this.AudioNode) {
+      this.AudioNode.disconnect();
+      this.AudioNode = null;
+    }
+    if (this.AudioContext) {
+      this.AudioContext.suspend();
+    }
+  }
+
+  async toggle() {}
+
+  seek(seconds: number) {}
+
+  setVolume(volume: number) {}
+
+  setMuted(muted: boolean) {}
+
+  setPlaybackRate(rate: number) {}
+
+  setLoop(loop: boolean) {}
+
+  setSong(song) {
+    this.Output.Player.InitSong(song);
+    this.Output.Player.InitSubsong(0);
+  }
+
+  mixer(e) {
+    let want = this.bufferSize;
+    const buffer = e.outputBuffer;
+    const left = buffer.getChannelData(0);
+    const right = buffer.getChannelData(1);
+    let out = 0;
+
+    while (want > 0) {
+      if (this.bufferFull == 0) {
+        this.Output.MixBuffer();
+        this.bufferFull = this.Output.BufferSize;
+        this.bufferOffset = 0;
+      }
+
+      let can = Math.min(this.bufferFull - this.bufferOffset, want);
+      want -= can;
+      while (can-- > 0) {
+        // Zuweisung auf den linken und rechten Audio-Kanal
+        left[out] = this.Output.MixingBufferL[this.bufferOffset] / (128 * 4);
+        right[out] = this.Output.MixingBufferR[this.bufferOffset] / (128 * 4);
+        this.bufferOffset++;
+        out++;
+      }
+      if (this.bufferOffset >= this.bufferFull) {
+        this.bufferOffset = this.bufferFull = 0;
+      }
+    }
+  }
+}

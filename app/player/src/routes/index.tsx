@@ -15,7 +15,8 @@ import {
   AudioPlayerTime,
 } from "@/components/ui/audio-player";
 
-import { AHXMaster, AHXSong } from "#/lib/ahx";
+import { AHXSong } from "#/lib/ahx";
+import { AHXMaster } from "#/lib/ahx-controller";
 
 // Server Actions
 import { getSongs } from "#/server/actions/songs/getSongs";
@@ -56,75 +57,38 @@ function Home() {
 const PlayerTrack = () => {
   const masterRef = React.useRef<AHXMaster | null>(null);
   const songRef = React.useRef<AHXSong | null>(null);
-  const [isReady, setIsReady] = React.useState(false);
-  const [isPlaying, setIsPlaying] = React.useState(false);
 
   React.useEffect(() => {
-    let cancelled = false;
-
     (async () => {
       const stream = await getSongByName({
         data: { Name: "AHX" },
       });
       const buffer = await stream.arrayBuffer();
 
-      if (cancelled) return;
-
       const song = new AHXSong();
       song.LoadSongFromBuffer(buffer);
       songRef.current = song;
-      setIsReady(true);
-    })();
 
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  const handlePlay = async () => {
-    if (!songRef.current) return;
-
-    // Instantiate AHXMaster inside the user gesture so its AudioContext starts unlocked
-    if (!masterRef.current) {
       masterRef.current = new AHXMaster();
-    }
-
-    // If AHXMaster exposes its underlying AudioContext, ensure it is resumed
-    const ctx =
-      (
-        masterRef.current as unknown as {
-          audioContext?: AudioContext;
-          ctx?: AudioContext;
-        }
-      ).audioContext ??
-      (masterRef.current as unknown as { ctx?: AudioContext }).ctx;
-
-    if (ctx && ctx.state === "suspended") {
-      await ctx.resume();
-    }
-
-    masterRef.current.Play(songRef.current);
-    setIsPlaying(true);
-  };
+      masterRef.current.setSong(songRef.current);
+    })();
+  }, []);
 
   return (
     <div className="flex flex-row gap-2 items-center justify-center bg-white py-4 rounded-md shadow">
-      <button
-        type="button"
-        onClick={handlePlay}
-        disabled={!isReady || isPlaying}
-      >
-        {!isReady ? "Loading..." : isPlaying ? "Playing" : "Play AHX"}
-      </button>
-
-      <AudioPlayer className="w-full max-w-md rounded-full border py-1 pr-3 pl-1">
-        <AudioPlayerPlay className="size-8">
-          {({ playing }) => (playing ? <PauseIcon /> : <PlayIcon />)}
-        </AudioPlayerPlay>
-        <AudioPlayerSeek />
-        <AudioPlayerTime type="remaining" />
-        <AudioPlayerRate />
-      </AudioPlayer>
+      {masterRef.current && (
+        <AudioPlayer
+          className="w-full max-w-md rounded-full border py-1 pr-3 pl-1"
+          player={masterRef.current}
+        >
+          <AudioPlayerPlay className="size-8">
+            {({ playing }) => (playing ? <PauseIcon /> : <PlayIcon />)}
+          </AudioPlayerPlay>
+          <AudioPlayerSeek />
+          <AudioPlayerTime type="remaining" />
+          <AudioPlayerRate />
+        </AudioPlayer>
+      )}
     </div>
   );
 };
