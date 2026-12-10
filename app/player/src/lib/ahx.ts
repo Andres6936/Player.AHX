@@ -133,7 +133,7 @@ class AHXOutput {
   public Player: AHXPlayer;
   public MixingBufferL: number[];
   public MixingBufferR: number[];
-  private BufferSize: number;
+  public BufferSize: number;
   private Frequency: number;
   private pos: [number, number, number, number];
 

@@ -146,7 +146,7 @@ export class AHXMaster implements AudioPlayerController {
     this.status = "ready";
   }
 
-  mixer(e) {
+  mixer(e: AudioProcessingEvent) {
     let want = this.bufferSize;
     const buffer = e.outputBuffer;
     const left = buffer.getChannelData(0);
