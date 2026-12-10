@@ -21,6 +21,7 @@ import { AHXMaster } from "#/lib/ahx-controller";
 // Server Actions
 import { getSongs } from "#/server/actions/songs/getSongs";
 import { getSongByName } from "#/server/actions/songs/getSongByName";
+import { useAhxPlayer } from "#/hooks/use-ahx-player";
 
 export const Route = createFileRoute("/")({ component: Home });
 
@@ -55,8 +56,9 @@ function Home() {
 }
 
 const PlayerTrack = () => {
-  const masterRef = React.useRef<AHXMaster | null>(null);
-  const songRef = React.useRef<AHXSong | null>(null);
+  const [song, setSong] = React.useState<AHXSong | null>(null);
+
+  const player = useAhxPlayer(song);
 
   React.useEffect(() => {
     (async () => {
@@ -67,28 +69,23 @@ const PlayerTrack = () => {
 
       const song = new AHXSong();
       song.LoadSongFromBuffer(buffer);
-      songRef.current = song;
-
-      masterRef.current = new AHXMaster();
-      masterRef.current.setSong(songRef.current);
+      setSong(song);
     })();
   }, []);
 
   return (
     <div className="flex flex-row gap-2 items-center justify-center bg-white py-4 rounded-md shadow">
-      {masterRef.current && (
-        <AudioPlayer
-          className="w-full max-w-md rounded-full border py-1 pr-3 pl-1"
-          player={masterRef.current}
-        >
-          <AudioPlayerPlay className="size-8">
-            {({ playing }) => (playing ? <PauseIcon /> : <PlayIcon />)}
-          </AudioPlayerPlay>
-          <AudioPlayerSeek />
-          <AudioPlayerTime type="remaining" />
-          <AudioPlayerRate />
-        </AudioPlayer>
-      )}
+      <AudioPlayer
+        className="w-full max-w-md rounded-full border py-1 pr-3 pl-1"
+        player={player}
+      >
+        <AudioPlayerPlay className="size-8">
+          {({ playing }) => (playing ? <PauseIcon /> : <PlayIcon />)}
+        </AudioPlayerPlay>
+        <AudioPlayerSeek />
+        <AudioPlayerTime type="remaining" />
+        <AudioPlayerRate />
+      </AudioPlayer>
     </div>
   );
 };
