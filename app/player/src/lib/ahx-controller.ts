@@ -85,11 +85,6 @@ export class AHXMaster implements AudioPlayerController {
       await this.AudioContext.resume();
       this.status = "playing";
       this.notify();
-    } else if (this.status === "ended") {
-      this.Output.Player.InitSubsong(0);
-      await this.AudioContext?.resume();
-      this.status = "playing";
-      this.notify();
     } else {
       // Initialisierung des AudioContext erst bei Play-Aufruf
       if (!this.AudioContext) {
@@ -98,6 +93,10 @@ export class AHXMaster implements AudioPlayerController {
 
       if (this.AudioContext.state === "suspended") {
         await this.AudioContext.resume();
+      }
+
+      if (this.status === "ended") {
+        this.Output.Player.InitSubsong(0);
       }
 
       this.Output.Init(this.AudioContext.sampleRate);
@@ -183,6 +182,7 @@ export class AHXMaster implements AudioPlayerController {
     while (want > 0) {
       if (this.bufferFull == 0) {
         this.Output.MixBuffer();
+        if (this.Output.Player.SongEndReached === 1 && !this.loop) break;
         this.bufferFull = this.Output.BufferSize;
         this.bufferOffset = 0;
       }
@@ -201,11 +201,18 @@ export class AHXMaster implements AudioPlayerController {
       }
     }
 
+    if (out < this.bufferSize) {
+      left.fill(0, out);
+      right.fill(0, out);
+    }
+
     if (this.Output.Player.SongEndReached === 1) {
       if (this.loop) {
         this.Output.Player.SongEndReached = 0;
       } else {
         this.AudioContext?.suspend();
+        this.AudioNode?.disconnect();
+        this.AudioNode = null;
         this.status = "ended";
         this.notify();
       }
