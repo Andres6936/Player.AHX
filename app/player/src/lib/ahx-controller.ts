@@ -96,6 +96,10 @@ export class AHXMaster implements AudioPlayerController {
         this.AudioContext = new window.AudioContext();
       }
 
+      if (this.AudioContext.state === "suspended") {
+        await this.AudioContext.resume();
+      }
+
       this.Output.Init(this.AudioContext.sampleRate);
 
       this.bufferFull = 0;

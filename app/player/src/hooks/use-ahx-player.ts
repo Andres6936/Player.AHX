@@ -18,7 +18,7 @@ export const useAhxPlayer = (song: AHXSong | null): AudioPlayerController => {
         return subscribeFrame(() => time.emit(master.currentTime));
       }
     },
-    [master.playing],
+    [master, master.playing, time],
   );
 
   React.useEffect(
