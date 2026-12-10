@@ -224,7 +224,7 @@ export class AHXSong {
   }
 
   // Hilfsmethode, damit der Code sauberer bleibt
-  _createDefaultInstrument() {
+  _createDefaultInstrument(): InstrumentType {
     return {
       Name: "",
       Volume: 0,
