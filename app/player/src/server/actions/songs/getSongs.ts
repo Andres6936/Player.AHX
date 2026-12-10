@@ -24,13 +24,14 @@ export const getSongs = createServerFn({ method: "GET" })
     // 1. Transformar cada entrada en un objeto estructurado
     const entries = Array.from(files)
       .filter(([path]) => !path.endsWith("/")) // excluir directorios
-      .map(([path, file]) => {
+      .map(([path, file], index) => {
         const normalized = path.replace(/\\/g, "/").replace(/^\.\//, "");
         const parts = normalized.split("/");
         const name = parts.pop() ?? normalized;
         const folder = parts.join("/"); // "" si está en la raíz
 
         return {
+          index,
           path: normalized,
           folder,
           name,

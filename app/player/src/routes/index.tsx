@@ -32,8 +32,8 @@ function Home() {
     (async () => {
       const songs = await getSongs({
         data: {
-          Page: 1,
-          PageSize: 20,
+          Page: 4,
+          PageSize: 100,
         },
       });
       setItems(songs.body.Items);
@@ -103,6 +103,7 @@ type SongType = {
 const SongTable = (props: { items: SongType[] }) => {
   const columns = React.useMemo<ST_ColumnDef<SongType>[]>(
     () => [
+      { accessorKey: "index", header: "Índice" },
       { accessorKey: "name", header: "Name" },
       { accessorKey: "path", header: "Path" },
       { accessorKey: "folder", header: "Folder" },

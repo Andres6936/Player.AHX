@@ -15,7 +15,7 @@ export const getSongByName = createServerFn({ method: "GET" })
     const archive = new Bun.Archive(bytes);
     const files = await archive.files();
 
-    const [_, file] = Array.from(files).at(0)!;
+    const [_, file] = Array.from(files).at(374)!;
     const buffer = await file.arrayBuffer();
 
     return new Response(buffer, {
