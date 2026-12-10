@@ -3,7 +3,7 @@ import type {
   AudioPlayerStatus,
 } from "#/hooks/use-audio-player";
 
-import { AHXOutput } from "./ahx";
+import { AHXOutput } from "./ahx-output";
 import { AHXPlayer } from "./ahx-player";
 import type { AHXSong } from "./ahx-song";
 
