@@ -19,6 +19,7 @@ export class AHXMaster implements AudioPlayerController {
   private _volume = 1;
   private _muted = false;
   private _loop = false;
+  private draining = false;
   public status: AudioPlayerStatus = "idle";
 
   constructor() {
@@ -98,6 +99,8 @@ export class AHXMaster implements AudioPlayerController {
   }
 
   async play() {
+    this.draining = false;
+
     if (this.status === "paused" && this.AudioContext && this.AudioNode) {
       await this.AudioContext.resume();
       this.status = "playing";
@@ -179,6 +182,7 @@ export class AHXMaster implements AudioPlayerController {
 
     this.bufferFull = 0;
     this.bufferOffset = 0;
+    this.draining = false;
 
     if (this.status === "ended" && clampedSeconds < this.duration) {
       this.status = "paused";
@@ -207,6 +211,7 @@ export class AHXMaster implements AudioPlayerController {
   }
 
   setSong(song: AHXSong) {
+    this.draining = false;
     this.status = "loading";
     this.notify();
     this.Output.Player.InitSong(song);
@@ -222,6 +227,18 @@ export class AHXMaster implements AudioPlayerController {
     const left = buffer.getChannelData(0);
     const right = buffer.getChannelData(1);
     let out = 0;
+
+    if (this.draining) {
+      left.fill(0);
+      right.fill(0);
+      this.draining = false;
+      this.AudioContext?.suspend();
+      this.AudioNode?.disconnect();
+      this.AudioNode = null;
+      this.status = "ended";
+      this.notify();
+      return;
+    }
 
     while (want > 0) {
       if (this.bufferFull == 0) {
@@ -242,7 +259,7 @@ export class AHXMaster implements AudioPlayerController {
       if (this.bufferOffset >= this.bufferFull) {
         this.bufferOffset = this.bufferFull = 0;
       }
-      if (this.Output.Player.SongEndReached === 1 && !this.loop) break;
+      if (this.isSongFinished() && !this.loop) break;
     }
 
     if (out < this.bufferSize) {
@@ -250,17 +267,34 @@ export class AHXMaster implements AudioPlayerController {
       right.fill(0, out);
     }
 
-    if (this.Output.Player.SongEndReached === 1) {
+    if (this.isSongFinished()) {
       if (this.loop) {
-        this.Output.Player.SongEndReached = 0;
+        if (this.Output.Player.Tempo === 0) {
+          this.Output.Player.InitSubsong(0);
+        } else {
+          this.Output.Player.SongEndReached = 0;
+        }
       } else {
-        this.AudioContext?.suspend();
-        this.AudioNode?.disconnect();
-        this.AudioNode = null;
-        this.status = "ended";
-        this.notify();
+        this.draining = true;
       }
     }
+  }
+
+  private isSongFinished() {
+    const player = this.Output.Player;
+    if (player.SongEndReached === 1 || player.Tempo === 0) {
+      return true;
+    }
+
+    if (
+      !this.loop &&
+      player.totalTicks > 0 &&
+      player.PlayingTime >= player.totalTicks
+    ) {
+      return true;
+    }
+
+    return false;
   }
 
   public subscribe(listener: () => void): () => void {
