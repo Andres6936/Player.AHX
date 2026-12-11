@@ -144,6 +144,32 @@ export class AHXMaster implements AudioPlayerController {
   }
 
   seek(seconds: number) {
+    if (this.duration <= 0) return;
+    const clampedSeconds = Math.max(0, Math.min(seconds, this.duration));
+    const speed = this.Output.Player.Song.SpeedMultiplier || 1;
+    const targetTicks = Math.floor(clampedSeconds * 50 * speed);
+    if (targetTicks < 0) return;
+    this.Output.Player.InitSubsong(0);
+    const dryArgs = { dryRun: true };
+    while (
+      this.Output.Player.PlayingTime < targetTicks - 1 &&
+      this.Output.Player.SongEndReached === 0 &&
+      this.Output.Player.Tempo > 0
+    ) {
+      this.Output.Player.PlayIRQ(dryArgs);
+    }
+
+    if (targetTicks > 0 && this.Output.Player.SongEndReached === 0) {
+      this.Output.Player.PlayIRQ();
+    }
+
+    this.bufferFull = 0;
+    this.bufferOffset = 0;
+
+    if (this.status === "ended" && clampedSeconds < this.duration) {
+      this.status = "paused";
+    }
+
     this.notify();
   }
 
