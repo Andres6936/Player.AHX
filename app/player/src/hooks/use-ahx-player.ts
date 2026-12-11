@@ -22,6 +22,15 @@ export const useAhxPlayer = (song: AHXSong | null): AudioPlayerController => {
   );
 
   React.useEffect(
+    function updatePlayerSeekWhenPaused() {
+      if (!master.playing) {
+        time.emit(master.currentTime);
+      }
+    },
+    [master, time, version],
+  );
+
+  React.useEffect(
     function listenerChangesMaster() {
       const unsubscribe = master.subscribe(() => {
         setVersion((v) => v + 1);
