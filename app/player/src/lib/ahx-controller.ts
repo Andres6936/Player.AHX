@@ -19,7 +19,9 @@ export class AHXMaster implements AudioPlayerController {
   private _volume = 1;
   private _muted = false;
   private _loop = false;
-  private draining = false;
+  private fadeTotalSamples = 0;
+  private fadeSamplesRemaining = 0;
+  private waitFinalSilence = false;
   public status: AudioPlayerStatus = "idle";
 
   constructor() {
@@ -99,7 +101,9 @@ export class AHXMaster implements AudioPlayerController {
   }
 
   async play() {
-    this.draining = false;
+    this.fadeSamplesRemaining = 0;
+    this.fadeTotalSamples = 0;
+    this.waitFinalSilence = false;
 
     if (this.status === "paused" && this.AudioContext && this.AudioNode) {
       await this.AudioContext.resume();
@@ -182,7 +186,9 @@ export class AHXMaster implements AudioPlayerController {
 
     this.bufferFull = 0;
     this.bufferOffset = 0;
-    this.draining = false;
+    this.fadeSamplesRemaining = 0;
+    this.fadeTotalSamples = 0;
+    this.waitFinalSilence = false;
 
     if (this.status === "ended" && clampedSeconds < this.duration) {
       this.status = "paused";
@@ -211,7 +217,9 @@ export class AHXMaster implements AudioPlayerController {
   }
 
   setSong(song: AHXSong) {
-    this.draining = false;
+    this.fadeTotalSamples = 0;
+    this.fadeSamplesRemaining = 0;
+    this.waitFinalSilence = false;
     this.status = "loading";
     this.notify();
     this.Output.Player.InitSong(song);
@@ -228,10 +236,10 @@ export class AHXMaster implements AudioPlayerController {
     const right = buffer.getChannelData(1);
     let out = 0;
 
-    if (this.draining) {
+    if (this.waitFinalSilence) {
       left.fill(0);
       right.fill(0);
-      this.draining = false;
+      this.waitFinalSilence = false;
       this.AudioContext?.suspend();
       this.AudioNode?.disconnect();
       this.AudioNode = null;
@@ -249,34 +257,51 @@ export class AHXMaster implements AudioPlayerController {
 
       let can = Math.min(this.bufferFull - this.bufferOffset, want);
       want -= can;
+
       while (can-- > 0) {
-        // Zuweisung auf den linken und rechten Audio-Kanal
-        left[out] = this.Output.MixingBufferL[this.bufferOffset] / (128 * 4);
-        right[out] = this.Output.MixingBufferR[this.bufferOffset] / (128 * 4);
+        if (
+          this.fadeTotalSamples === 0 &&
+          !this.loop &&
+          this.isSongFinished()
+        ) {
+          // Freeze pattern stepping so Restart notes do not bleed in while envelopes decay
+          this.Output.Player.Tempo = 0;
+          this.fadeTotalSamples = Math.floor(
+            (this.AudioContext?.sampleRate || 44100) * 0.5,
+          );
+          this.fadeSamplesRemaining = this.fadeTotalSamples;
+        }
+
+        let gain = 1;
+        if (this.fadeTotalSamples > 0) {
+          gain = this.fadeSamplesRemaining / this.fadeTotalSamples;
+          if (this.fadeSamplesRemaining > 0) {
+            this.fadeSamplesRemaining--;
+          }
+        }
+
+        left[out] =
+          (this.Output.MixingBufferL[this.bufferOffset] / (128 * 4)) * gain;
+        right[out] =
+          (this.Output.MixingBufferR[this.bufferOffset] / (128 * 4)) * gain;
         this.bufferOffset++;
         out++;
       }
+
       if (this.bufferOffset >= this.bufferFull) {
         this.bufferOffset = this.bufferFull = 0;
       }
-      if (this.isSongFinished() && !this.loop) break;
     }
 
-    if (out < this.bufferSize) {
-      left.fill(0, out);
-      right.fill(0, out);
-    }
-
-    if (this.isSongFinished()) {
-      if (this.loop) {
-        if (this.Output.Player.Tempo === 0) {
-          this.Output.Player.InitSubsong(0);
-        } else {
-          this.Output.Player.SongEndReached = 0;
-        }
+    if (this.loop && this.isSongFinished()) {
+      if (this.Output.Player.Tempo === 0) {
+        this.Output.Player.InitSubsong(0);
       } else {
-        this.draining = true;
+        this.Output.Player.SongEndReached = 0;
       }
+    } else if (this.fadeTotalSamples > 0 && this.fadeSamplesRemaining === 0) {
+      this.fadeTotalSamples = 0;
+      this.waitFinalSilence = true;
     }
   }
 
