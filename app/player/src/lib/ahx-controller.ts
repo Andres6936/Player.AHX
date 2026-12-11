@@ -39,8 +39,22 @@ export class AHXMaster implements AudioPlayerController {
   }
 
   get currentTime() {
+    if (this.status === "ended") return this.duration;
+
     const speed = this.Output.Player.Song.SpeedMultiplier || 1;
-    return this.Output.Player.PlayingTime / (50 * speed);
+    const rawTime = this.Output.Player.PlayingTime / (50 * speed);
+
+    if (!this.playing || !this.AudioContext) {
+      return Math.min(rawTime, this.duration);
+    }
+    const bufferLatency = this.bufferSize / this.AudioContext.sampleRate;
+    const hardwareLatency =
+      this.AudioContext.outputLatency || this.AudioContext.baseLatency || 0;
+
+    return Math.max(
+      0,
+      Math.min(rawTime - bufferLatency - hardwareLatency, this.duration),
+    );
   }
 
   get duration() {
