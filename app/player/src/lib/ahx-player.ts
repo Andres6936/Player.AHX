@@ -96,7 +96,7 @@ export class AHXPlayer {
     return 1;
   }
 
-  PlayIRQ() {
+  PlayIRQ(args: { dryRun: boolean } = { dryRun: false }) {
     if (this.Tempo > 0 && this.StepWaitFrames <= 0) {
       if (this.GetNewPosition) {
         let NextPos =
@@ -121,7 +121,7 @@ export class AHXPlayer {
       this.StepWaitFrames = this.Tempo;
     }
 
-    for (let i = 0; i < 4; i++) this.ProcessFrame(i);
+    for (let i = 0; i < 4; i++) this.ProcessFrame(i, args);
     this.PlayingTime++;
 
     if (this.Tempo > 0 && --this.StepWaitFrames <= 0) {
@@ -147,6 +147,7 @@ export class AHXPlayer {
       }
     }
 
+    if (args.dryRun) return;
     for (let a = 0; a < 4; a++) this.SetAudio(a);
   }
 
@@ -364,7 +365,7 @@ export class AHXPlayer {
     }
   }
 
-  ProcessFrame(v) {
+  ProcessFrame(v, args: { dryRun: boolean } = { dryRun: false }) {
     if (!this.Voices[v].TrackOn) return;
 
     if (this.Voices[v].NoteDelayOn) {
@@ -572,68 +573,71 @@ export class AHXPlayer {
       if (this.Voices[v].FilterWait < 1) this.Voices[v].FilterWait = 1;
     }
 
-    if (this.Voices[v].Waveform == 2 || this.Voices[v].PlantSquare) {
-      let SquarePtr =
-        this.Waves.FilterSets[toSixtyTwo(this.Voices[v].FilterPos - 1)].Squares;
-      let SquareOfs = 0;
-      let X = this.Voices[v].SquarePos << (5 - this.Voices[v].WaveLength);
-      if (X > 0x20) {
-        X = 0x40 - X;
-        this.Voices[v].SquareReverse = 1;
+    if (!args.dryRun) {
+      if (this.Voices[v].Waveform == 2 || this.Voices[v].PlantSquare) {
+        let SquarePtr =
+          this.Waves.FilterSets[toSixtyTwo(this.Voices[v].FilterPos - 1)]
+            .Squares;
+        let SquareOfs = 0;
+        let X = this.Voices[v].SquarePos << (5 - this.Voices[v].WaveLength);
+        if (X > 0x20) {
+          X = 0x40 - X;
+          this.Voices[v].SquareReverse = 1;
+        }
+        if (X--) SquareOfs = X * 0x80;
+        let Delta = 32 >> this.Voices[v].WaveLength;
+        let AudioLen = (1 << this.Voices[v].WaveLength) * 4;
+        this.Voices[v].AudioSource = [];
+        for (let i = 0; i < AudioLen; i++) {
+          this.Voices[v].AudioSource[i] = SquarePtr[SquareOfs];
+          SquareOfs += Delta;
+        }
+        this.Voices[v].NewWaveform = 1;
+        this.Voices[v].Waveform = 2;
+        this.Voices[v].PlantSquare = 0;
       }
-      if (X--) SquareOfs = X * 0x80;
-      let Delta = 32 >> this.Voices[v].WaveLength;
-      let AudioLen = (1 << this.Voices[v].WaveLength) * 4;
-      this.Voices[v].AudioSource = [];
-      for (let i = 0; i < AudioLen; i++) {
-        this.Voices[v].AudioSource[i] = SquarePtr[SquareOfs];
-        SquareOfs += Delta;
-      }
-      this.Voices[v].NewWaveform = 1;
-      this.Voices[v].Waveform = 2;
-      this.Voices[v].PlantSquare = 0;
-    }
 
-    if (this.Voices[v].Waveform == 3) this.Voices[v].NewWaveform = 1; // White Noise
+      if (this.Voices[v].Waveform == 3) this.Voices[v].NewWaveform = 1; // White Noise
 
-    if (this.Voices[v].NewWaveform) {
-      if (this.Voices[v].Waveform != 2) {
-        let FilterSet = toSixtyTwo(this.Voices[v].FilterPos - 1);
-        if (this.Voices[v].Waveform == 3) {
-          let WNStart = this.WNRandom & (2 * 0x280 - 1) & ~1;
-          this.Voices[v].AudioSource = this.Waves.FilterSets[
-            FilterSet
-          ].WhiteNoiseBig.slice(WNStart, WNStart + 0x280);
-          this.WNRandom += 2239384;
-          this.WNRandom =
-            ((((this.WNRandom >> 8) | (this.WNRandom << 24)) + 782323) ^ 75) -
-            6735;
-        } else if (this.Voices[v].Waveform == 0) {
-          // Triangle
-          const map = [
-            this.Waves.FilterSets[FilterSet].Triangle04,
-            this.Waves.FilterSets[FilterSet].Triangle08,
-            this.Waves.FilterSets[FilterSet].Triangle10,
-            this.Waves.FilterSets[FilterSet].Triangle20,
-            this.Waves.FilterSets[FilterSet].Triangle40,
-            this.Waves.FilterSets[FilterSet].Triangle80,
-          ];
-          this.Voices[v].AudioSource = map[this.Voices[v].WaveLength]
-            ? map[this.Voices[v].WaveLength].slice()
-            : [];
-        } else if (this.Voices[v].Waveform == 1) {
-          // Sawtooth
-          const map = [
-            this.Waves.FilterSets[FilterSet].Sawtooth04,
-            this.Waves.FilterSets[FilterSet].Sawtooth08,
-            this.Waves.FilterSets[FilterSet].Sawtooth10,
-            this.Waves.FilterSets[FilterSet].Sawtooth20,
-            this.Waves.FilterSets[FilterSet].Sawtooth40,
-            this.Waves.FilterSets[FilterSet].Sawtooth80,
-          ];
-          this.Voices[v].AudioSource = map[this.Voices[v].WaveLength]
-            ? map[this.Voices[v].WaveLength].slice()
-            : [];
+      if (this.Voices[v].NewWaveform) {
+        if (this.Voices[v].Waveform != 2) {
+          let FilterSet = toSixtyTwo(this.Voices[v].FilterPos - 1);
+          if (this.Voices[v].Waveform == 3) {
+            let WNStart = this.WNRandom & (2 * 0x280 - 1) & ~1;
+            this.Voices[v].AudioSource = this.Waves.FilterSets[
+              FilterSet
+            ].WhiteNoiseBig.slice(WNStart, WNStart + 0x280);
+            this.WNRandom += 2239384;
+            this.WNRandom =
+              ((((this.WNRandom >> 8) | (this.WNRandom << 24)) + 782323) ^ 75) -
+              6735;
+          } else if (this.Voices[v].Waveform == 0) {
+            // Triangle
+            const map = [
+              this.Waves.FilterSets[FilterSet].Triangle04,
+              this.Waves.FilterSets[FilterSet].Triangle08,
+              this.Waves.FilterSets[FilterSet].Triangle10,
+              this.Waves.FilterSets[FilterSet].Triangle20,
+              this.Waves.FilterSets[FilterSet].Triangle40,
+              this.Waves.FilterSets[FilterSet].Triangle80,
+            ];
+            this.Voices[v].AudioSource = map[this.Voices[v].WaveLength]
+              ? map[this.Voices[v].WaveLength].slice()
+              : [];
+          } else if (this.Voices[v].Waveform == 1) {
+            // Sawtooth
+            const map = [
+              this.Waves.FilterSets[FilterSet].Sawtooth04,
+              this.Waves.FilterSets[FilterSet].Sawtooth08,
+              this.Waves.FilterSets[FilterSet].Sawtooth10,
+              this.Waves.FilterSets[FilterSet].Sawtooth20,
+              this.Waves.FilterSets[FilterSet].Sawtooth40,
+              this.Waves.FilterSets[FilterSet].Sawtooth80,
+            ];
+            this.Voices[v].AudioSource = map[this.Voices[v].WaveLength]
+              ? map[this.Voices[v].WaveLength].slice()
+              : [];
+          }
         }
       }
     }
@@ -696,6 +700,7 @@ export class AHXPlayer {
       }
       this.Voices[v].VoiceBuffer[0x280] = this.Voices[v].VoiceBuffer[0];
     }
+    this.Voices[v].NewWaveform = 0;
   }
 
   PListCommandParse(v, FX, FXParam) {
@@ -758,19 +763,27 @@ export class AHXPlayer {
   }
 
   public calculateTotalTicks() {
+    const start = performance.now();
     const speed = this.Song.SpeedMultiplier || 1;
     const sim = new AHXPlayer(this.Waves);
     sim.InitSong(this.Song);
     sim.InitSubsong(0);
     const maxTicks = 50 * 60 * 15 * speed;
+    const args = {
+      dryRun: true,
+    };
     while (
       sim.SongEndReached === 0 &&
       sim.Tempo > 0 &&
       sim.PlayingTime < maxTicks
     ) {
-      sim.PlayIRQ();
+      sim.PlayIRQ(args);
     }
 
     this.totalTicks = sim.PlayingTime;
+    const elapsed = performance.now() - start;
+    console.log(
+      `Simulation finished: ${this.totalTicks} ticks in ${elapsed.toFixed(3)} ms`,
+    );
   }
 }
