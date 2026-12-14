@@ -21,8 +21,16 @@ const SongProvider = (props: React.PropsWithChildren<{}>) => {
   const [song, setSong] = React.useState<SongContextType["song"]>(null);
   const [currentSongId, setCurrentSongId] =
     React.useState<SongContextType["currentSongId"]>(null);
+  const shouldAutoPlayRef = React.useRef(false);
 
   const player = useAhxPlayer(song);
+
+  // Trigger play only after React commits the new `song` into `useAhxPlayer`
+  React.useEffect(() => {
+    if (!song || !shouldAutoPlayRef.current) return;
+    shouldAutoPlayRef.current = false;
+    player.play();
+  }, [song, player, shouldAutoPlayRef]);
 
   React.useEffect(() => {
     (async () => {
@@ -32,12 +40,16 @@ const SongProvider = (props: React.PropsWithChildren<{}>) => {
       });
       if (!stream.ok) return;
       const buffer = await stream.arrayBuffer();
-
-      const song = new AHXSong();
-      song.LoadSongFromBuffer(buffer);
-      setSong(song);
+      setSongAndPlay(buffer);
     })();
   }, [currentSongId]);
+
+  const setSongAndPlay = React.useEffectEvent((buffer: ArrayBuffer) => {
+    const song = new AHXSong();
+    song.LoadSongFromBuffer(buffer);
+    setSong(song);
+    shouldAutoPlayRef.current = true;
+  });
 
   return (
     <SongContext.Provider
