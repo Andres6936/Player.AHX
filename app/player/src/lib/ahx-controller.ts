@@ -220,6 +220,8 @@ export class AHXMaster implements AudioPlayerController {
     this.fadeTotalSamples = 0;
     this.fadeSamplesRemaining = 0;
     this.waitFinalSilence = false;
+    this.bufferFull = 0;
+    this.bufferOffset = 0;
     this.status = "loading";
     this.notify();
     this.Output.Player.InitSong(song);
