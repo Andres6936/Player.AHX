@@ -17,17 +17,20 @@ import { features, type DataTableFeatures } from "./data-table-features";
 interface DataTableProps<TData extends RowData> {
   columns: ColumnDef<DataTableFeatures, TData>[];
   data: TData[];
+  meta?: Record<string, unknown>;
   onRowClick?: (row: TData) => void;
 }
 
 export function DataTable<TData extends RowData>({
   columns,
   data,
+  meta,
   onRowClick,
 }: DataTableProps<TData>) {
   const table = useTable({
     features,
     data,
+    meta,
     columns,
     initialState: {
       pagination: { pageIndex: 0, pageSize: 50 },
