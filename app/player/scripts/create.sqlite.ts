@@ -1,11 +1,13 @@
 import { Database } from "bun:sqlite";
+import { rm } from "node:fs/promises";
 import { basename } from "node:path";
+import { brotliCompressSync, constants } from "node:zlib";
 
 import { AHXPlayer } from "#/lib/ahx-player";
 import { AHXSong } from "#/lib/ahx-song";
 
 const ARCHIVE_PATH = "./src/AHX.tar.gz";
-const DB_PATH = "./AHX.sqlite";
+const DB_PATH = "./AHX.compact.sqlite";
 
 function toSlug(input: string): string {
   return input
@@ -16,20 +18,36 @@ function toSlug(input: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-Bun.zstdCompressSync(await Bun.file("").arrayBuffer(), {
-  level: 19,
-});
+function extractArtistFolder(entryPath: string): string {
+  const normalized = entryPath.replace(/\\/g, "/").replace(/^\.?\//, "");
+  const segments = normalized.split("/").filter(Boolean);
+
+  if (segments[0]?.toLowerCase() === "ahx") {
+    segments.shift();
+  }
+
+  // Remove the filename at the end and join any remaining folder segments
+  const folderParts = segments.slice(0, -1);
+  return folderParts.length > 0 ? folderParts.join("/") : "Unknown";
+}
 
 async function main() {
+  await rm(DB_PATH, { force: true });
+  await rm(`${DB_PATH}-wal`, { force: true });
+  await rm(`${DB_PATH}-shm`, { force: true });
+
   const db = new Database(DB_PATH, { create: true });
 
+  // Must be set before creating any tables
   db.run(`
-    PRAGMA journal_mode = WAL;
-    PRAGMA synchronous = NORMAL;
+    PRAGMA page_size = 1024;
+    PRAGMA journal_mode = OFF;
+    PRAGMA synchronous = OFF;
 
-    CREATE TABLE IF NOT EXISTS Songs (
+    CREATE TABLE Songs (
       Id INTEGER PRIMARY KEY AUTOINCREMENT,
       Slug TEXT NOT NULL UNIQUE,
+      Artist TEXT NOT NULL,
       Filename TEXT NOT NULL,
       Title TEXT NOT NULL,
       DurationSeconds REAL NOT NULL DEFAULT 0,
@@ -41,11 +59,13 @@ async function main() {
       InstrumentCount INTEGER NOT NULL DEFAULT 0,
       InstrumentsJson TEXT NOT NULL DEFAULT '[]',
       FileSize INTEGER NOT NULL,
+      CompressedSize INTEGER NOT NULL,
       Data BLOB NOT NULL,
       CreatedAt TEXT NOT NULL
     );
 
-    CREATE INDEX IF NOT EXISTS idx_Songs_Title ON Songs(Title);
+    CREATE INDEX idx_Songs_Artist ON Songs(Artist);
+    CREATE INDEX idx_Songs_Title ON Songs(Title);
   `);
 
   const archiveBytes = await Bun.file(ARCHIVE_PATH).arrayBuffer();
@@ -66,6 +86,7 @@ async function main() {
   const insertSong = db.prepare(`
     INSERT INTO Songs (
       Slug,
+      Artist,
       Filename,
       Title,
       DurationSeconds,
@@ -77,10 +98,12 @@ async function main() {
       InstrumentCount,
       InstrumentsJson,
       FileSize,
+      CompressedSize,
       Data,
       CreatedAt
     ) VALUES (
       $Slug,
+      $Artist,
       $Filename,
       $Title,
       $DurationSeconds,
@@ -92,10 +115,12 @@ async function main() {
       $InstrumentCount,
       $InstrumentsJson,
       $FileSize,
+      $CompressedSize,
       $Data,
       $CreatedAt
     )
     ON CONFLICT(Slug) DO UPDATE SET
+      Artist = excluded.Artist,
       Title = excluded.Title,
       DurationSeconds = excluded.DurationSeconds,
       TotalTicks = excluded.TotalTicks,
@@ -106,6 +131,7 @@ async function main() {
       InstrumentCount = excluded.InstrumentCount,
       InstrumentsJson = excluded.InstrumentsJson,
       FileSize = excluded.FileSize,
+      CompressedSize = excluded.CompressedSize,
       Data = excluded.Data
   `);
 
@@ -119,6 +145,7 @@ async function main() {
 
     for (const { entryPath, buffer } of files) {
       const filename = basename(entryPath);
+      const artist = extractArtistFolder(entryPath);
 
       const song = new AHXSong();
       song.LoadSongFromBuffer(buffer);
@@ -132,9 +159,10 @@ async function main() {
 
       const rawTitle = song.Name?.trim() || filename.replace(/\.ahx$/i, "");
       const baseSlug =
-        toSlug(rawTitle) || toSlug(filename.replace(/\.ahx$/i, ""));
+        toSlug(`${artist}-${rawTitle}`) ||
+        toSlug(filename.replace(/\.ahx$/i, ""));
 
-      // Ensure unique slugs if two files share the same internal title
+      // Ensure unique slugs if two files share the same artist and title
       let slug = baseSlug;
       let suffix = 2;
       while (usedSlugs.has(slug)) {
@@ -146,8 +174,18 @@ async function main() {
         .map((inst) => inst?.Name?.trim() ?? "")
         .filter(Boolean);
 
+      const rawBytes = new Uint8Array(buffer);
+      const compressed = brotliCompressSync(rawBytes, {
+        params: {
+          [constants.BROTLI_PARAM_QUALITY]: 11,
+          [constants.BROTLI_PARAM_MODE]: constants.BROTLI_MODE_GENERIC,
+          [constants.BROTLI_PARAM_SIZE_HINT]: rawBytes.byteLength,
+        },
+      });
+
       insertSong.run({
         $Slug: slug,
+        $Artist: artist,
         $Filename: filename,
         $Title: rawTitle,
         $DurationSeconds: durationSeconds,
@@ -158,8 +196,9 @@ async function main() {
         $SpeedMultiplier: speed,
         $InstrumentCount: instrumentNames.length,
         $InstrumentsJson: JSON.stringify(instrumentNames),
-        $FileSize: buffer.byteLength,
-        $Data: new Uint8Array(buffer),
+        $FileSize: rawBytes.byteLength,
+        $CompressedSize: compressed.byteLength,
+        $Data: new Uint8Array(compressed),
         $CreatedAt: now,
       });
 
@@ -168,9 +207,18 @@ async function main() {
   });
 
   importBatch();
+
+  db.run(`
+    VACUUM;
+    PRAGMA journal_mode = DELETE;
+  `);
+
   db.close();
 
-  console.log(`Imported ${importedCount} AHX tracks into ${DB_PATH}`);
+  const finalMB = (Bun.file(DB_PATH).size / (1024 * 1024)).toFixed(2);
+  console.log(
+    `Imported and compressed ${importedCount} AHX tracks into ${DB_PATH} (${finalMB} MB)`,
+  );
 }
 
 main();
