@@ -1,8 +1,8 @@
 import { Database } from "bun:sqlite";
 import { basename } from "node:path";
 
-import { AHXPlayer } from "./src/lib/ahx-player";
-import { AHXSong } from "./src/lib/ahx-song";
+import { AHXPlayer } from "#/lib/ahx-player";
+import { AHXSong } from "#/lib/ahx-song";
 
 const ARCHIVE_PATH = "./src/AHX.tar.gz";
 const DB_PATH = "./AHX.sqlite";
