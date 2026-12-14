@@ -23,7 +23,7 @@ export const getSongs = createServerFn({ method: "GET" })
     const totalPages = total === 0 ? 0 : Math.ceil(total / PageSize);
 
     return {
-      statusCode: 200,
+      status: 200,
       body: {
         Items: songs,
         Pagination: {

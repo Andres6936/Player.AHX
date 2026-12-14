@@ -36,16 +36,33 @@ export async function searchSongsByTitle(
     .orderBy(asc(Songs.Id));
 }
 
-export async function getSongBinaryBySlug(
-  slug: string,
-): Promise<Uint8Array | null> {
+export async function getSongById(id: number) {
+  const [row] = await db
+    .select(MetadataColumns)
+    .from(Songs)
+    .where(eq(Songs.Id, id))
+    .limit(1);
+
+  if (!row) return null;
+  return row;
+}
+
+export async function getSongBinaryById(
+  id: number,
+): Promise<ArrayBuffer | null> {
   const [row] = await db
     .select({ Data: Songs.Data })
     .from(Songs)
-    .where(eq(Songs.Slug, slug))
+    .where(eq(Songs.Id, id))
     .limit(1);
 
   if (!row) return null;
 
-  return new Uint8Array(brotliDecompressSync(row.Data));
+  // 1. Decompress the data
+  const decompress = brotliDecompressSync(row.Data);
+  // 2. Safely slice the underlying ArrayBuffer to match the exact byte boundaries
+  return decompress.buffer.slice(
+    decompress.byteOffset,
+    decompress.byteOffset + decompress.byteLength,
+  );
 }
