@@ -11,18 +11,19 @@ import {
 } from "@/components/ui/audio-player";
 
 import { AHXSong } from "#/lib/ahx-song";
+import { useAhxPlayer } from "#/hooks/use-ahx-player";
+import { DataTable } from "#/features/songs/data-table";
+import { columns } from "#/features/songs/columns";
+import type { SongMetadata } from "#/db/schema";
 
 // Server Actions
 import { getSongs } from "#/server/actions/songs/getSongs";
 import { getSongByName } from "#/server/actions/songs/getSongByName";
-import { useAhxPlayer } from "#/hooks/use-ahx-player";
-import { DataTable } from "#/features/songs/data-table";
-import { columns } from "#/features/songs/columns";
 
 export const Route = createFileRoute("/")({ component: Home });
 
 function Home() {
-  const [items, setItems] = React.useState([]);
+  const [items, setItems] = React.useState<SongMetadata[]>([]);
 
   React.useEffect(() => {
     console.log("Start ...");
@@ -86,14 +87,6 @@ const PlayerTrack = () => {
   );
 };
 
-type SongType = {
-  Id: string;
-  Filename: string;
-  Title: string;
-  Slug: string;
-  FileSize: number;
-};
-
-const SongTable = (props: { items: SongType[] }) => {
+const SongTable = (props: { items: SongMetadata[] }) => {
   return <DataTable columns={columns} data={props.items} />;
 };
