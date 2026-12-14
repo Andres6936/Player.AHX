@@ -9,10 +9,10 @@ import { getSongById } from "#/server/actions/songs/getSongById";
 
 type SongContextType = {
   player: AudioPlayerController;
-  song: AHXSong | null;
-  setSong: (song: SongContextType["song"]) => void;
   currentSongId: number | null;
-  setCurrentSongId: (songId: SongContextType["currentSongId"]) => void;
+  loadedSongId: number | null;
+  isPlaying: boolean;
+  toggleSong: (songId: number) => void;
 };
 
 const SongContext = React.createContext<SongContextType | null>(null);
@@ -21,44 +21,85 @@ const SongProvider = (props: React.PropsWithChildren<{}>) => {
   const [song, setSong] = React.useState<SongContextType["song"]>(null);
   const [currentSongId, setCurrentSongId] =
     React.useState<SongContextType["currentSongId"]>(null);
-  const shouldAutoPlayRef = React.useRef(false);
+  const [loadedSongId, setLoadedSongId] = React.useState<number | null>(null);
+  const [startingSongId, setStartingSongId] = React.useState<number | null>(
+    null,
+  );
+  const pendingPlaySongIdRef = React.useRef<number | null>(null);
 
   const player = useAhxPlayer(song);
 
   // Trigger play only after React commits the new `song` into `useAhxPlayer`
-  React.useEffect(() => {
-    if (!song || !shouldAutoPlayRef.current) return;
-    shouldAutoPlayRef.current = false;
-    player.play();
-  }, [song, player, shouldAutoPlayRef]);
+  React.useEffect(
+    function TriggerPlayOnlyAfterCommit() {
+      const targetId = pendingPlaySongIdRef.current;
+      if (!song || targetId === null) return;
+      pendingPlaySongIdRef.current = null;
 
-  React.useEffect(() => {
-    (async () => {
-      if (!currentSongId) return;
-      const stream = await getSongById({
-        data: { Id: currentSongId },
+      Promise.resolve(player.play()).finally(() => {
+        setStartingSongId((prev) => (prev === targetId ? null : prev));
       });
-      if (!stream.ok) return;
-      const buffer = await stream.arrayBuffer();
-      setSongAndPlay(buffer);
-    })();
-  }, [currentSongId]);
+    },
+    [song, player],
+  );
 
-  const setSongAndPlay = React.useEffectEvent((buffer: ArrayBuffer) => {
-    const song = new AHXSong();
-    song.LoadSongFromBuffer(buffer);
-    setSong(song);
-    shouldAutoPlayRef.current = true;
-  });
+  const setSongAndPlay = React.useEffectEvent(
+    (songId: number, buffer: ArrayBuffer) => {
+      const nextSong = new AHXSong();
+      nextSong.LoadSongFromBuffer(buffer);
+
+      pendingPlaySongIdRef.current = songId;
+      setLoadedSongId(songId);
+      setStartingSongId(songId);
+      setSong(nextSong);
+    },
+  );
+
+  React.useEffect(
+    function TriggerGetBinaryAndPlay() {
+      if (!currentSongId) return;
+      let cancelled = false;
+
+      (async () => {
+        const stream = await getSongById({
+          data: { Id: currentSongId },
+        });
+        if (!stream.ok || cancelled) return;
+        const buffer = await stream.arrayBuffer();
+        if (cancelled) return;
+        setSongAndPlay(currentSongId, buffer);
+      })();
+
+      return () => {
+        cancelled = true;
+      };
+    },
+    [currentSongId],
+  );
+
+  const toggleSong = React.useCallback(
+    (songId: number) => {
+      if (songId === currentSongId && song) {
+        player.toggle();
+        return;
+      }
+      setCurrentSongId(songId);
+    },
+    [currentSongId, song, player],
+  );
+
+  const isPlaying =
+    player.playing ||
+    (loadedSongId !== null && startingSongId === loadedSongId);
 
   return (
     <SongContext.Provider
       value={{
         player,
-        song,
-        setSong,
         currentSongId,
-        setCurrentSongId,
+        loadedSongId,
+        isPlaying,
+        toggleSong,
       }}
     >
       {props.children}

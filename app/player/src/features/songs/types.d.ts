@@ -1,5 +1,5 @@
 export interface SongTableMeta {
-  activeSongId: number | null;
+  loadedSongId: number | null;
   isPlaying: boolean;
   onToggleSong: (song: SongMetadata) => void;
 }

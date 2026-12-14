@@ -44,7 +44,7 @@ export const columns = columnHelper.columns([
       const meta = table.options.meta as SongTableMeta | undefined;
       const song = row.original;
 
-      const isCurrent = meta?.activeSongId === song.Id;
+      const isCurrent = meta?.loadedSongId === song.Id;
       const isPlayingThis = isCurrent && Boolean(meta?.isPlaying);
 
       return (

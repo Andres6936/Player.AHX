@@ -77,19 +77,24 @@ const PlayerTrack = () => {
 };
 
 const SongTable = (props: { items: SongMetadata[] }) => {
-  const { player, currentSongId, setCurrentSongId } = useSongContext();
+  const { loadedSongId, isPlaying, toggleSong } = useSongContext();
+
+  const meta = React.useMemo<SongTableMeta>(
+    () =>
+      ({
+        loadedSongId,
+        isPlaying,
+        onToggleSong: (song) => toggleSong(song.Id),
+      }) satisfies SongTableMeta,
+    [loadedSongId, isPlaying, toggleSong],
+  );
+
   return (
     <DataTable
       columns={columns}
       data={props.items}
-      meta={
-        {
-          activeSongId: currentSongId,
-          isPlaying: player.playing,
-          onToggleSong: (song) => setCurrentSongId(song.Id),
-        } satisfies SongTableMeta
-      }
-      onRowClick={(song) => setCurrentSongId(song.Id)}
+      meta={meta}
+      onRowClick={(song) => toggleSong(song.Id)}
     />
   );
 };
