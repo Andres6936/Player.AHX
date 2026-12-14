@@ -23,7 +23,7 @@ const MetadataColumns = {
 };
 
 export async function getAllSongs(): Promise<SongMetadata[]> {
-  return db.select(MetadataColumns).from(Songs).orderBy(asc(Songs.Title));
+  return db.select(MetadataColumns).from(Songs).orderBy(asc(Songs.Id));
 }
 
 export async function searchSongsByTitle(
@@ -33,7 +33,7 @@ export async function searchSongsByTitle(
     .select(MetadataColumns)
     .from(Songs)
     .where(like(Songs.Title, `%${query}%`))
-    .orderBy(asc(Songs.Title));
+    .orderBy(asc(Songs.Id));
 }
 
 export async function getSongBinaryBySlug(

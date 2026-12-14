@@ -91,20 +91,21 @@ const PlayerTrack = () => {
 };
 
 type SongType = {
-  path: string;
-  name: string;
-  folder: string;
-  size: number;
+  Id: string;
+  Filename: string;
+  Title: string;
+  Slug: string;
+  FileSize: number;
 };
 
 const SongTable = (props: { items: SongType[] }) => {
   const columns = React.useMemo<ST_ColumnDef<SongType>[]>(
     () => [
-      { accessorKey: "index", header: "Índice" },
-      { accessorKey: "name", header: "Name" },
-      { accessorKey: "path", header: "Path" },
-      { accessorKey: "folder", header: "Folder" },
-      { accessorKey: "size", header: "Size" },
+      { accessorKey: "Id", header: "ID" },
+      { accessorKey: "Filename", header: "Filename" },
+      { accessorKey: "Title", header: "Title" },
+      { accessorKey: "Slug", header: "Slug" },
+      { accessorKey: "FileSize", header: "Size" },
     ],
     [],
   );
