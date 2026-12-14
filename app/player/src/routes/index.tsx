@@ -3,11 +3,6 @@ import { PauseIcon, PlayIcon } from "lucide-react";
 import { createFileRoute } from "@tanstack/react-router";
 
 import {
-  ShadcnTable,
-  useShadcnTable,
-  type ST_ColumnDef,
-} from "@/components/ui/shadcn-table";
-import {
   AudioPlayer,
   AudioPlayerPlay,
   AudioPlayerRate,
@@ -16,12 +11,13 @@ import {
 } from "@/components/ui/audio-player";
 
 import { AHXSong } from "#/lib/ahx-song";
-import { AHXMaster } from "#/lib/ahx-controller";
 
 // Server Actions
 import { getSongs } from "#/server/actions/songs/getSongs";
 import { getSongByName } from "#/server/actions/songs/getSongByName";
 import { useAhxPlayer } from "#/hooks/use-ahx-player";
+import { DataTable } from "#/features/songs/data-table";
+import { columns } from "#/features/songs/columns";
 
 export const Route = createFileRoute("/")({ component: Home });
 
@@ -99,23 +95,5 @@ type SongType = {
 };
 
 const SongTable = (props: { items: SongType[] }) => {
-  const columns = React.useMemo<ST_ColumnDef<SongType>[]>(
-    () => [
-      { accessorKey: "Id", header: "ID" },
-      { accessorKey: "Filename", header: "Filename" },
-      { accessorKey: "Title", header: "Title" },
-      { accessorKey: "Slug", header: "Slug" },
-      { accessorKey: "FileSize", header: "Size" },
-    ],
-    [],
-  );
-  const table = useShadcnTable({
-    columns,
-    data: props.items,
-    renderTopToolbar: false,
-    stTableLayoutProps: {
-      className: "min-w-full",
-    },
-  });
-  return <ShadcnTable table={table} />;
+  return <DataTable columns={columns} data={props.items} />;
 };
