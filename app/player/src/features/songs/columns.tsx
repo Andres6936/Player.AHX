@@ -1,9 +1,13 @@
 "use client";
 
+import { PauseIcon, PlayIcon } from "lucide-react";
 import { createColumnHelper } from "@tanstack/react-table";
+
+import { Button } from "@/components/ui/button";
 
 import { type DataTableFeatures } from "./data-table-features";
 import type { SongMetadata } from "#/db/schema";
+import type { SongTableMeta } from "./types";
 
 function formatDuration(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds));
@@ -33,6 +37,45 @@ export function formatBytes(bytes: number, decimals = 1): string {
 const columnHelper = createColumnHelper<DataTableFeatures, SongMetadata>();
 
 export const columns = columnHelper.columns([
+  columnHelper.display({
+    id: "Actions",
+    header: "",
+    cell: ({ row, table }) => {
+      const meta = table.options.meta as SongTableMeta | undefined;
+      const song = row.original;
+
+      const isCurrent = meta?.activeSongId === song.Id;
+      const isPlayingThis = isCurrent && Boolean(meta?.isPlaying);
+
+      return (
+        <Button
+          type="button"
+          variant={isCurrent ? "secondary" : "ghost"}
+          size="icon"
+          className="h-5 w-5"
+          aria-label={
+            isPlayingThis ? `Pause ${song.Title}` : `Play ${song.Title}`
+          }
+          onClick={(e) => {
+            e.stopPropagation();
+            meta?.onToggleSong(song);
+          }}
+        >
+          {isPlayingThis ? (
+            <PauseIcon className="h-3 w-3 text-primary" />
+          ) : (
+            <PlayIcon
+              className={
+                isCurrent
+                  ? "h-3 w-3 text-primary"
+                  : "h-3 w-3 text-muted-foreground"
+              }
+            />
+          )}
+        </Button>
+      );
+    },
+  }),
   columnHelper.accessor("Id", {
     header: "Id",
   }),

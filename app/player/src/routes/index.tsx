@@ -16,6 +16,7 @@ import { DataTable } from "#/features/songs/data-table";
 import { columns } from "#/features/songs/columns";
 import { SongProvider, useSongContext } from "#/features/songs/context";
 import type { SongMetadata } from "#/db/schema";
+import type { SongTableMeta } from "#/features/songs/types";
 
 // Server Actions
 import { getSongs } from "#/server/actions/songs/getSongs";
@@ -56,25 +57,7 @@ function Home() {
 }
 
 const PlayerTrack = () => {
-  const { currentSongId } = useSongContext();
-  const [song, setSong] = React.useState<AHXSong | null>(null);
-
-  const player = useAhxPlayer(song);
-
-  React.useEffect(() => {
-    (async () => {
-      if (!currentSongId) return;
-      const stream = await getSongById({
-        data: { Id: currentSongId },
-      });
-      if (!stream.ok) return;
-      const buffer = await stream.arrayBuffer();
-
-      const song = new AHXSong();
-      song.LoadSongFromBuffer(buffer);
-      setSong(song);
-    })();
-  }, [currentSongId]);
+  const { player } = useSongContext();
 
   return (
     <div className="flex flex-row gap-2 items-center justify-center bg-white py-4 shadow">
@@ -94,12 +77,19 @@ const PlayerTrack = () => {
 };
 
 const SongTable = (props: { items: SongMetadata[] }) => {
-  const { setCurrentSongId } = useSongContext();
+  const { player, currentSongId, setCurrentSongId } = useSongContext();
   return (
     <DataTable
       columns={columns}
       data={props.items}
-      onRowClick={(songId) => setCurrentSongId(songId.Id)}
+      meta={
+        {
+          activeSongId: currentSongId,
+          isPlaying: player.playing,
+          onToggleSong: (song) => setCurrentSongId(song.Id),
+        } satisfies SongTableMeta
+      }
+      onRowClick={(song) => setCurrentSongId(song.Id)}
     />
   );
 };
