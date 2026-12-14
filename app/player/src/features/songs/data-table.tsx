@@ -35,7 +35,7 @@ export function DataTable<TData extends RowData>({
   });
 
   return (
-    <div className="overflow-hidden rounded-md border flex flex-col flex-1 bg-white shadow">
+    <div className="overflow-hidden border-b flex flex-col flex-1 bg-white">
       <div className="overflow-hidden flex flex-1 border-b">
         <Table>
           <TableHeader>

@@ -41,7 +41,7 @@ function Home() {
 
   return (
     <SongProvider>
-      <div className="flex flex-col gap-2 py-4 px-5 min-h-screen min-w-screen">
+      <div className="flex flex-col min-h-screen min-w-screen">
         <div className="relative flex flex-1">
           <div className="absolute inset-0 flex flex-1">
             <SongTable items={items} />
@@ -77,7 +77,7 @@ const PlayerTrack = () => {
   }, [currentSongId]);
 
   return (
-    <div className="flex flex-row gap-2 items-center justify-center bg-white py-4 rounded-md shadow">
+    <div className="flex flex-row gap-2 items-center justify-center bg-white py-4 shadow">
       <AudioPlayer
         className="w-full max-w-md rounded-full border py-1 pr-3 pl-1"
         player={player}
