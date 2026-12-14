@@ -7,6 +7,7 @@ import { type SongMetadata, Songs } from "#/db/schema";
 const MetadataColumns = {
   Id: Songs.Id,
   Slug: Songs.Slug,
+  Artist: Songs.Artist,
   Filename: Songs.Filename,
   Title: Songs.Title,
   DurationSeconds: Songs.DurationSeconds,

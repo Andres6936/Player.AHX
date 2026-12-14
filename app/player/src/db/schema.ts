@@ -9,6 +9,7 @@ import {
 export const Songs = sqliteTable("Songs", {
   Id: integer("Id").primaryKey({ autoIncrement: true }),
   Slug: text("Slug").notNull().unique(),
+  Artist: text("Artist").notNull(),
   Filename: text("Filename").notNull(),
   Title: text("Title").notNull(),
   DurationSeconds: real("DurationSeconds").notNull().default(0),
