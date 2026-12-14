@@ -41,9 +41,28 @@ export const columns = columnHelper.columns([
   }),
   columnHelper.accessor("Title", {
     header: "Title",
+    cell: ({ getValue }) => {
+      const value = getValue();
+      return (
+        <span className="block max-w-60 truncate" title={value}>
+          {value}
+        </span>
+      );
+    },
   }),
   columnHelper.accessor("Slug", {
     header: "Slug",
+    cell: ({ getValue }) => {
+      const value = getValue();
+      return (
+        <span
+          className="block max-w-50 truncate font-mono text-xs text-muted-foreground"
+          title={value}
+        >
+          {value}
+        </span>
+      );
+    },
   }),
   columnHelper.accessor("FileSize", {
     header: "Orginal Size",
