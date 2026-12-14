@@ -18,7 +18,7 @@ type SongContextType = {
 const SongContext = React.createContext<SongContextType | null>(null);
 
 const SongProvider = (props: React.PropsWithChildren<{}>) => {
-  const [song, setSong] = React.useState<SongContextType["song"]>(null);
+  const [song, setSong] = React.useState<AHXSong | null>(null);
   const [currentSongId, setCurrentSongId] =
     React.useState<SongContextType["currentSongId"]>(null);
   const [loadedSongId, setLoadedSongId] = React.useState<number | null>(null);
