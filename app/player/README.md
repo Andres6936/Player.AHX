@@ -1,206 +1,97 @@
-Welcome to your new TanStack Start app!
+# Project Context: AHX Web Player & Catalog
 
-# Getting Started
+## 1. Tech Stack & Runtime
 
-To run this application:
+- **Runtime & Package Manager:** Bun (`bun:sqlite`, `Bun.Archive`, `node:zlib`)
+- **Frontend Framework:** React 19 + TanStack Router / TanStack Start
+- **Data Grid:** TanStack Table v9 (modular API with `useTable`, `features`, `createColumnHelper`, and `table.FlexRender`)
+- **UI & Styling:** Tailwind CSS + shadcn/ui (`Table`, `Button`, custom `AudioPlayer` primitives) + `lucide-react`
+- **Database & ORM:** SQLite (`./AHX.compact.sqlite`) + Drizzle ORM (`drizzle-orm/bun-sqlite`)
+- **Audio Engine:** Custom TypeScript port of the AHX (Abyss' Highest eXperience) synthesizer running on Web Audio API (`AudioContext` + `ScriptProcessorNode`)
 
-```bash
-bun install
-bun --bun run dev
+---
+
+## 2. Directory Structure
+
+```text
+├── AHX.compact.sqlite                 # Production SQLite DB (~1.9 MB, Brotli-compressed blobs)
+├── drizzle.config.ts                  # Drizzle Kit configuration
+├── scripts/
+│   └── build-ahx-db.ts                # Builds AHX.compact.sqlite from ./src/AHX.tar.gz
+└── src/
+    ├── AHX.tar.gz                     # Source archive (structure: AHX/<Artist>/<Song>.ahx)
+    ├── db/
+    │   ├── index.ts                   # Readonly bun:sqlite + drizzle instance
+    │   ├── schema.ts                  # PascalCase Songs table definition & types
+    │   └── queries.ts                 # Metadata queries (excluding Data blob) & Brotli decompression
+    ├── features/songs/
+    │   ├── columns.tsx                # TanStack Table v9 column definitions + formatters
+    │   ├── context.tsx                # SongProvider & useSongContext (playback & fetch state)
+    │   ├── data-table-features.ts     # Modular TanStack Table v9 features array
+    │   ├── data-table.tsx             # Generic DataTable wrapper (default pageSize: 30)
+    │   ├── pagination.tsx             # DataTablePagination component
+    │   └── types.ts                   # SongTableMeta & @tanstack/react-table TableMeta augmentation
+    ├── hooks/
+    │   ├── use-ahx-player.ts          # React hook binding AHXSong to AHXMaster
+    │   └── use-audio-player.ts        # AudioPlayerController & AudioPlayerStatus interfaces
+    ├── lib/
+    │   ├── ahx-master.ts              # AudioPlayerController implementation (Web Audio mixer + fade-out)
+    │   ├── ahx-output.ts              # Sample mixing buffer & master volume
+    │   ├── ahx-player.ts              # AHX sequencer, IRQ & duration calculation (calculateTotalTicks)
+    │   └── ahx-song.ts                # Binary parser (LoadSongFromBuffer)
+    ├── routes/
+    │   └── index.tsx                  # Main catalog route rendering SongTable & PlayerTrack
+    └── server/actions/songs/
+        ├── getSongs.ts                # Server action returning paginated SongMetadata
+        └── getSongById.ts             # Server action returning decompressed AHX binary stream
 ```
 
-# Building For Production
+---
 
-To build this application for production:
+## 3. Database & Compression Architecture
 
-```bash
-bun --bun run build
-```
+- **Source to SQLite (`scripts/build-ahx-db.ts`):**
+  - Reads ~1,300+ `.ahx` modules asynchronously from `./src/AHX.tar.gz`, extracts the folder name after `AHX/` as `Artist`, and precalculates exact `DurationSeconds` and `TotalTicks` using a shared `AHXPlayer` instance.
+  - Compresses each raw binary with `node:zlib` `brotliCompressSync` (`BROTLI_PARAM_QUALITY: 11`), reducing total size from ~8.6 MB to ~1.9 MB.
+  - Configures `PRAGMA page_size = 1024;` **before** table creation, inserts inside a single synchronous `db.transaction()`, and finishes with `VACUUM;` and `PRAGMA journal_mode = DELETE;`.
+- **Schema Conventions (`src/db/schema.ts`):**
+  - Table name: `Songs`. All SQL column names use **PascalCase**; Drizzle TypeScript properties use **camelCase** (or match `SongMetadata` as projected in `getSongs`).
+  - Columns: `Id` (PK), `Slug` (unique), `Artist`, `Filename`, `Title`, `DurationSeconds`, `TotalTicks`, `SubsongCount`, `PositionCount`, `TrackLength`, `SpeedMultiplier`, `InstrumentCount`, `InstrumentsJson` (`mode: "json"`, `string[]`), `FileSize`, `CompressedSize`, `Data` (`blob`, `mode: "buffer"`), `CreatedAt` (ISO 8601 `TEXT`).
+- **Server-Only Access:**
+  - `src/db/*` must only be imported in server actions/loaders.
+  - List queries always exclude `Data` (`SongMetadata = Omit<SongRow, "data">`).
+  - `getSongById` decompresses `Data` on the server via `brotliDecompressSync` and returns a binary response. _(Future optimization: serve raw `Data` with `Content-Encoding: br` for zero-CPU browser decompression)._
 
-## Styling
+---
 
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
+## 4. Audio Engine (`AHXMaster`)
 
-### Removing Tailwind CSS
+- Implements `AudioPlayerController` (`status`: `"idle" | "loading" | "ready" | "playing" | "paused" | "ended"`).
+- **Latency Compensation:** `currentTime` subtracts both `bufferSize / sampleRate` (`8192` samples) and `outputLatency || baseLatency` from `PlayingTime / (50 * speed)`.
+- **Sample-Accurate 500ms Fade-Out:**
+  - When `!this.loop && this.isSongFinished()` triggers mid-buffer in `mixer()`, `this.Output.Player.Tempo` is set to `0` (freezing new pattern steps while allowing active ADSR envelopes/filters to decay) and `fadeTotalSamples` / `fadeSamplesRemaining` ramp gain linearly from `1.0` to `0.0` over `sampleRate * 0.5` samples.
+  - Once `fadeSamplesRemaining === 0`, `waitFinalSilence = true` outputs one final silent buffer before calling `suspend()`, `disconnect()`, and setting `status = "ended"`.
+  - `play()`, `seek()`, and `setSong()` must all reset `fadeTotalSamples = 0`, `fadeSamplesRemaining = 0`, `waitFinalSilence = false`, `bufferFull = 0`, and `bufferOffset = 0`.
 
-If you prefer not to use Tailwind CSS:
+---
 
-1. Remove the demo pages in `src/routes/demo/`
-2. Replace the Tailwind import in `src/styles.css` with your own styles
-3. Remove `tailwindcss()` from the plugins array in `vite.config.ts`
-4. Remove `@tailwindcss/vite` and `tailwindcss` from `package.json`
+## 5. Playback Context & TanStack Table UI
 
+- **Avoiding Play/Pause Flicker (`src/features/songs/context.tsx`):**
+  - `SongProvider` separates `currentSongId` (requested), `loadedSongId` (committed), and `startingSongId` (transitional).
+  - `pendingPlaySongIdRef` triggers `player.play()` inside a `useEffect([song, player])` _after_ React commits the new `AHXSong` instance into `useAhxPlayer(song)`.
+  - `startingSongId` is cleared only in `Promise.resolve(player.play()).finally(...)` rather than watching `player.status`, preventing a 1-frame flicker when `setSong()` briefly transitions through `"ready"`.
+  - `isPlaying` is derived as `player.playing || (loadedSongId !== null && startingSongId === loadedSongId)`.
+  - `toggleSong(songId)` calls `player.toggle()` when clicking the already-loaded track, or updates `currentSongId` to fetch and play a new track.
+- **TanStack Table v9 Setup (`src/features/songs/`):**
+  - `DataTable` initializes `useTable({ features, data, columns, meta, initialState: { pagination: { pageIndex: 0, pageSize: 30 } } })`.
+  - `src/features/songs/types.ts` augments `TableMeta<TData extends RowData>` in `@tanstack/react-table` with `Partial<SongTableMeta>` so `table.options.meta` is strictly typed without `Record<string, unknown>` index signature errors.
+  - Long `Title` and `Slug` cells use `block max-w-60 truncate` / `block max-w-50 truncate` with native `title` tooltips.
+  - `FileSize` and `CompressedSize` use `formatBytes()` (`B`, `KB`, `MB`, `GB`) and display compression savings percentage.
 
-## Deploy with Nitro
+---
 
-This project uses Nitro as a generic server adapter, so it can run on any Node-compatible host.
+## 6. Coding Conventions
 
-```bash
-npm run build
-node .output/server/index.mjs
-```
-
-The build output is a self-contained Node server. To deploy, push the `.output/` directory to your host (Render, Fly.io, your own VPS, etc.) and run the server command above.
-
-For host-specific presets (Vercel, Netlify, Cloudflare, AWS Lambda, etc.) and tuning, see https://v3.nitro.build/deploy.
-
-
-## Shadcn
-
-Add components using the latest version of [Shadcn](https://ui.shadcn.com/).
-
-```bash
-pnpm dlx shadcn@latest add button
-```
-
-
-
-## Routing
-
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
-```
-
-Then anywhere in your JSX you can use it like so:
-
-```tsx
-<Link to="/about">About</Link>
-```
-
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-})
-```
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString()
-})
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('')
-  
-  useEffect(() => {
-    getServerTime().then(setTime)
-  }, [])
-  
-  return <div>Server time: {time}</div>
-}
-```
-
-## API Routes
-
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-import { json } from '@tanstack/react-start'
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-})
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json()
-  },
-  component: PeopleComponent,
-})
-
-function PeopleComponent() {
-  const data = Route.useLoaderData()
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  )
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+- All code, identifiers, and inline comments must be written in **English**.
+- Keep `DataTable` generic and decoupled from song state by passing playback handlers and state through `meta` wrapped in `React.useMemo`.
