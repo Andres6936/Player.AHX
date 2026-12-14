@@ -25,7 +25,6 @@ function Home() {
   const [items, setItems] = React.useState<SongMetadata[]>([]);
 
   React.useEffect(() => {
-    console.log("Start ...");
     (async () => {
       const songs = await getSongs({
         data: {
