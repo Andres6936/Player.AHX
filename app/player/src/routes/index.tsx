@@ -10,8 +10,6 @@ import {
   AudioPlayerTime,
 } from "@/components/ui/audio-player";
 
-import { AHXSong } from "#/lib/ahx-song";
-import { useAhxPlayer } from "#/hooks/use-ahx-player";
 import { DataTable } from "#/features/songs/data-table";
 import { columns } from "#/features/songs/columns";
 import { SongProvider, useSongContext } from "#/features/songs/context";
@@ -20,7 +18,6 @@ import type { SongTableMeta } from "#/features/songs/types";
 
 // Server Actions
 import { getSongs } from "#/server/actions/songs/getSongs";
-import { getSongById } from "#/server/actions/songs/getSongById";
 
 export const Route = createFileRoute("/")({ component: Home });
 
