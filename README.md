@@ -1,19 +1,44 @@
-### Screenshot
-
 ![Screenshot](./docs/Screenshot.png)
 
 # AHX Web Music Player
 
-A web interface demonstrating AHX playback in JS using Web Audio API, IndexedDB and JSZip. Tested in Chrome/Firefox.
+A modern web catalog and chiptune player for **AHX (Abyss' Highest eXperience)** modules—the synthetic Amiga tracker format (1995–1997) inspired by the Commodore 64 SID chip. Built with **Bun**, **React**, **TanStack Table**, **Drizzle ORM**, and the **Web Audio API**.
 
-AHX (Abyss Highest eXperience) is a tracker music format dating back to 1995-1997 on the Amiga. It is completely synthetic and designed to sound like C64 chiptunes. The music files are quite small.
+## Highlights
 
-Many thanks go to bartman/abyss for his AHX javascript replayer source. It hasn't been updated
-and was only ever released [here](http://www.pouet.net/prod.php?which=58154)
-and [here](http://www.pouet.net/prod.php?which=58260) back in 2011. I did a number of quick patches to allow all AHX and AHX2 files to work. If there is a better version somewhere, let me know and I'll include it! AHX was originally made by dexter/abyss and pink/abyss.
+- **Compact Module Archive:** Over 1,300 AHX tracks pre-indexed with exact durations and stored in a ~1.9 MB SQLite database using Brotli compression.
+- **Fast Catalog Browsing:** Sticky-header data table with pagination, track metadata, and original vs. compressed size metrics.
+- **Web Audio Synthesizer:** Custom TypeScript port of the AHX replayer featuring latency-compensated seeking, playback rate control, and smooth 500ms fade-outs.
 
-### Usage
+## Tech Stack
 
-You'll first want to download the repository and run index.html (or download only [AHX.zip](https://github.com/bryc/ahx-web-player/raw/master/AHX.zip) and use the live version [here](http://bryc.github.io/ahx-web-player/index.html)). Drag over the `AHX.zip` file over the page to load/unpack all the tunes into the internal database (using IndexedDB API).
+| Layer                  | Technology                                            |
+| :--------------------- | :---------------------------------------------------- |
+| **Runtime & Database** | Bun (`bun:sqlite`), Drizzle ORM, Brotli (`node:zlib`) |
+| **Frontend & Routing** | React 19, TypeScript, TanStack Router / Start         |
+| **Data Grid & UI**     | TanStack Table v9, Tailwind CSS, shadcn/ui            |
+| **Audio Engine**       | Web Audio API (Custom TypeScript AHX Replayer)        |
 
-`AHX.zip` contains a collection of AHX tunes (1000+ files) from various sources, mostly Modland/AMP.
+## Quick Start
+
+```bash
+# Install dependencies
+bun install
+
+# Start the development server
+bun run dev
+```
+
+### Rebuilding the SQLite Catalog (Optional)
+
+If you update `./src/AHX.tar.gz`, regenerate `./AHX.sqlite` with:
+
+```bash
+bun run scripts/create.sqlite.ts
+```
+
+## Credits & Acknowledgments
+
+- Inspired by and adapted from [bryc/ahx-web-player](https://github.com/bryc/ahx-web-player) — special thanks to **bryc** for the original web player, compatibility patches, and curated AHX collection.
+- Original JavaScript AHX replayer by **bartman/abyss**.
+- AHX format originally created by **dexter/abyss** and **pink/abyss**.
