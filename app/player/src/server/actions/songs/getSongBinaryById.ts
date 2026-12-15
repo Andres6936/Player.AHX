@@ -1,17 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getSongBinaryById } from "#/db/songs/queries";
+import { getSongBinaryById as getBinaryById } from "#/db/songs/queries";
 
 type GetSongByIdInput = {
   Id: number;
 };
 
-export const getSongById = createServerFn({ method: "GET" })
+export const getSongBinaryById = createServerFn({ method: "GET" })
   .validator((input: GetSongByIdInput) => ({
     Id: input.Id,
   }))
   .handler(async ({ data }) => {
     const { Id } = data;
-    const buffer = await getSongBinaryById(Id);
+    const buffer = await getBinaryById(Id);
 
     if (!buffer) {
       return new Response("Not exist song by id: " + Id, {

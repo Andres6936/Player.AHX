@@ -2,20 +2,22 @@ import React from "react";
 
 import { useAhxPlayer } from "#/hooks/use-ahx-player";
 import { AHXSong } from "#/lib/ahx-song";
+import type { SongMetadata } from "#/db/schema";
 import type { AudioPlayerController } from "#/hooks/use-audio-player";
 
 // Server Action
-import { getSongById } from "#/server/actions/songs/getSongById";
+import { getSongBinaryById } from "#/server/actions/songs/getSongBinaryById";
 
 type SongContextType = {
   player: AudioPlayerController;
+  metadata: SongMetadata | null;
   currentSongId: number | null;
   // Database ID of the song actually parsed and committed to the player.
   loadedSongId: number | null;
   // Unified playback state bridging transitional states to prevent UI icon flicker.
   isPlaying: boolean;
   // Toggles play/pause if the track is already loaded, or fetches and plays a new one.
-  toggleSong: (songId: number) => void;
+  toggleSong: (song: SongMetadata) => void;
 };
 
 const SongContext = React.createContext<SongContextType | null>(null);
@@ -26,6 +28,7 @@ const SongContext = React.createContext<SongContextType | null>(null);
  */
 const SongProvider = (props: React.PropsWithChildren<{}>) => {
   const [song, setSong] = React.useState<AHXSong | null>(null);
+  const [metadata, setMetadata] = React.useState<SongMetadata | null>(null);
   const [currentSongId, setCurrentSongId] =
     React.useState<SongContextType["currentSongId"]>(null);
   const [loadedSongId, setLoadedSongId] = React.useState<number | null>(null);
@@ -80,7 +83,7 @@ const SongProvider = (props: React.PropsWithChildren<{}>) => {
       let cancelled = false;
 
       (async () => {
-        const stream = await getSongById({
+        const stream = await getSongBinaryById({
           data: { Id: currentSongId },
         });
         if (!stream.ok || cancelled) return;
@@ -98,13 +101,14 @@ const SongProvider = (props: React.PropsWithChildren<{}>) => {
   );
 
   const toggleSong = React.useCallback(
-    (songId: number) => {
+    (songMetadata: SongMetadata) => {
       // Same track already loaded: toggle playback without re-fetching the binary
-      if (songId === currentSongId && song) {
+      if (songMetadata.Id === currentSongId && song) {
         player.toggle();
         return;
       }
-      setCurrentSongId(songId);
+      setMetadata(songMetadata);
+      setCurrentSongId(songMetadata.Id);
     },
     [currentSongId, song, player],
   );
@@ -118,6 +122,7 @@ const SongProvider = (props: React.PropsWithChildren<{}>) => {
     <SongContext.Provider
       value={{
         player,
+        metadata,
         currentSongId,
         loadedSongId,
         isPlaying,
