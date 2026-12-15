@@ -11,7 +11,3 @@ dist-ssr
 .vinxi
 __unconfig*
 todos.json
-
-*.zip
-*.tar.gz
-*.sqlite
