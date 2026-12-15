@@ -10,6 +10,7 @@ import {
   AudioPlayerTime,
   AudioPlayerTitle,
   AudioPlayerDescription,
+  AudioPlayerVolume,
 } from "@/components/ui/audio-player";
 
 import { DataTable } from "#/features/songs/data-table";
@@ -71,9 +72,9 @@ const PlayerTrack = () => {
         </div>
       </div>
 
-      <div className="flex flex-row flex-1 gap-2 items-center justify-end min-w-1/2">
+      <div className="flex flex-row flex-1 gap-2 items-center justify-end">
         <AudioPlayer
-          className="w-full max-w-md rounded-full border py-1 pr-3 pl-1"
+          className="w-full max-w-lg rounded-full border py-1 pr-3 pl-1"
           player={player}
         >
           <AudioPlayerPlay className="size-8">
@@ -83,6 +84,7 @@ const PlayerTrack = () => {
           <AudioPlayerSeek />
           <AudioPlayerTime type="remaining" />
           <AudioPlayerRate />
+          <AudioPlayerVolume />
         </AudioPlayer>
       </div>
     </div>
