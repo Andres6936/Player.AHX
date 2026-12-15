@@ -59,7 +59,4 @@ export async function getSongBinaryById(
 
   if (!row) return null;
   return new Uint8Array(row.Data);
-  // const copy = new Uint8Array(row.Data.byteLength);
-  // copy.set(row.Data);
-  // return copy;
 }
