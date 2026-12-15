@@ -11,19 +11,19 @@ export const getSongBinaryById = createServerFn({ method: "GET" })
   }))
   .handler(async ({ data }) => {
     const { Id } = data;
-    const buffer = await getBinaryById(Id);
+    const compressedBytes = await getBinaryById(Id);
 
-    if (!buffer) {
+    if (!compressedBytes) {
       return new Response("Not exist song by id: " + Id, {
         status: 404,
       });
     }
 
-    return new Response(buffer, {
+    return new Response(compressedBytes, {
       status: 200,
       headers: {
         "Content-Type": "application/octet-stream",
-        "Content-Length": String(buffer.byteLength),
+        "Content-Length": String(compressedBytes.byteLength),
         "Content-Encoding": "br",
         "Cache-Control": "public, max-age=3600",
       },
