@@ -79,6 +79,7 @@ const PlayerTrack = () => {
           <AudioPlayerPlay className="size-8">
             {({ playing }) => (playing ? <PauseIcon /> : <PlayIcon />)}
           </AudioPlayerPlay>
+          <AudioPlayerTime />
           <AudioPlayerSeek />
           <AudioPlayerTime type="remaining" />
           <AudioPlayerRate />
