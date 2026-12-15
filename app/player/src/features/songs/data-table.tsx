@@ -38,21 +38,19 @@ export function DataTable<TData extends RowData>({
   });
 
   return (
-    <div className="overflow-hidden border-b flex flex-col flex-1 bg-white">
-      <div className="overflow-hidden flex flex-1 border-b">
+    <div className="flex flex-1 flex-col overflow-hidden border-b bg-white">
+      <div className="relative min-h-0 flex-1 overflow-auto border-b [&>div]:overflow-visible scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
         <Table>
-          <TableHeader>
+          <TableHeader className="sticky top-0 z-10 bg-white shadow-[inset_0_-1px_0_var(--border)]">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map((header) => {
-                  return (
-                    <TableHead key={header.id}>
-                      {header.isPlaceholder ? null : (
-                        <table.FlexRender header={header} />
-                      )}
-                    </TableHead>
-                  );
-                })}
+                {headerGroup.headers.map((header) => (
+                  <TableHead key={header.id}>
+                    {header.isPlaceholder ? null : (
+                      <table.FlexRender header={header} />
+                    )}
+                  </TableHead>
+                ))}
               </TableRow>
             ))}
           </TableHeader>
@@ -63,6 +61,7 @@ export function DataTable<TData extends RowData>({
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
                   onClick={() => onRowClick?.(row.original)}
+                  className={onRowClick ? "cursor-pointer" : undefined}
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
