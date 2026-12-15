@@ -24,6 +24,7 @@ export const getSongBinaryById = createServerFn({ method: "GET" })
       headers: {
         "Content-Type": "application/octet-stream",
         "Content-Length": String(buffer.byteLength),
+        "Content-Encoding": "br",
         "Cache-Control": "public, max-age=3600",
       },
     });

@@ -50,7 +50,7 @@ export async function getSongById(id: number) {
 
 export async function getSongBinaryById(
   id: number,
-): Promise<ArrayBuffer | null> {
+): Promise<Uint8Array<ArrayBuffer> | null> {
   const [row] = await db
     .select({ Data: Songs.Data })
     .from(Songs)
@@ -58,12 +58,8 @@ export async function getSongBinaryById(
     .limit(1);
 
   if (!row) return null;
-
-  // 1. Decompress the data
-  const decompress = brotliDecompressSync(row.Data);
-  // 2. Safely slice the underlying ArrayBuffer to match the exact byte boundaries
-  return decompress.buffer.slice(
-    decompress.byteOffset,
-    decompress.byteOffset + decompress.byteLength,
-  );
+  return new Uint8Array(row.Data);
+  // const copy = new Uint8Array(row.Data.byteLength);
+  // copy.set(row.Data);
+  // return copy;
 }
